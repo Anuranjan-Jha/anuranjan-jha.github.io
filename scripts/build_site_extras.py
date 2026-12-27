@@ -84,14 +84,9 @@ def bibliography(records):
 
 def scholarly_metadata(records):
     person_id = SITE + "#person"
-    person = {"@type": "Person", "@id": person_id, "name": "Anuranjan Jha", "url": SITE,
-              "jobTitle": "Ph.D. Research Scholar",
-              "affiliation": {"@type": "CollegeOrUniversity", "name": "Indian Institute of Technology Mandi"},
-              "sameAs": ["https://orcid.org/" + ORCID, "https://scholar.google.com/citations?user=zMdhWm8AAAAJ",
-                         "https://ieeexplore.ieee.org/author/37085521752", PUBLIC_PROFILE,
-                         "https://www.linkedin.com/in/anuranjanjha/"],
-              "knowsAbout": ["Wireless communications", "Statistical signal processing", "Ambient backscatter communication",
-                             "Multi-antenna systems", "Reconfigurable intelligent surfaces"]}
+    person = {"@type":"Person","@id":"https://anuranjan-jha.github.io/#person","name":"Anuranjan Jha","url":"https://anuranjan-jha.github.io/","jobTitle":"Ph.D. Research Scholar","image":"https://avatars.githubusercontent.com/u/94883810?v=4","affiliation":{"@type":"CollegeOrUniversity","name":"Indian Institute of Technology Mandi","alternateName":"IIT Mandi"},"sameAs":["https://orcid.org/0009-0007-7657-2389","https://scholar.google.com/citations?user=zMdhWm8AAAAJ","https://ieeexplore.ieee.org/author/37085521752","https://github.com/Anuranjan-Jha","https://www.linkedin.com/in/anuranjanjha/","https://www.researchgate.net/profile/Anuranjan-Jha","https://www.webofscience.com/wos/author/record/QWD-9941-2026"],"knowsAbout":["Wireless communications","Statistical Signal Processing","Ambient Backscatter Communication (AmBC)","Multi-antenna systems","Intelligent Reflecting Surfaces (IRS) and Reconfigurable Intelligent Surfaces (RIS)"]}
+    profile = {"@type":"ProfilePage","@id":"https://anuranjan-jha.github.io/#profilepage","url":"https://anuranjan-jha.github.io/","name":"Anuranjan Jha | Ph.D. Scholar, IIT Mandi — Wireless Communications","mainEntity":{"@id":"https://anuranjan-jha.github.io/#person"},"isPartOf":{"@id":"https://anuranjan-jha.github.io/#website"}}
+    website = {"@type":"WebSite","@id":"https://anuranjan-jha.github.io/#website","url":"https://anuranjan-jha.github.io/","name":"Anuranjan Jha | Academic Homepage","author":{"@id":"https://anuranjan-jha.github.io/#person"}}
     articles = []
     for r in records:
         url = doi_url(r["doi"])
@@ -104,8 +99,7 @@ def scholarly_metadata(records):
         else:
             article["temporalCoverage"] = r["published_date"]  # do not invent a missing month/day
         articles.append(article)
-    return {"@context": "https://schema.org", "@graph": [person, {"@type": "WebSite", "@id": SITE + "#website", "url": SITE,
-                                                              "name": "Anuranjan Jha | Academic Homepage", "author": {"@id": person_id}}, *articles]}
+    return {"@context": "https://schema.org", "@graph": [person, profile, website, *articles]}
 
 
 class Links(HTMLParser):
@@ -436,6 +430,36 @@ def write_research_updates(items, build_time):
     print(f"Research updates: {len(items)} feed entries rendered; RSS link preserved.")
 
 
+def static_publications(html, records):
+    """Keep curated cards verbatim; prerender newly verified papers for no-JavaScript visitors."""
+    opening = '<div class="pub-list" id="publication-list">'
+    closing = '</div><p class="source-status" id="pub-empty"'
+    if html.count(opening) != 1 or html.count(closing) != 1:
+        raise ValueError("Unexpected static publication container")
+    start = html.index(opening) + len(opening)
+    end = html.index(closing, start)
+    known = {doi.casefold() for doi in re.findall(r'\bdata-doi="([^"]+)"', html[start:end])}
+    cards = []
+    for r in sorted(records, key=lambda row: (row["published_date"], row["doi"]), reverse=True):
+        doi = r["doi"].casefold()
+        if doi in known:
+            continue
+        known.add(doi)
+        label = "Journal article" if r["type"] == "journal-article" else "Conference paper"
+        authors = ", ".join("<strong>" + h(a) + "</strong>" if a.casefold() == "anuranjan jha" else h(a) for a in r["authors"])
+        year = h(str(r["year"]), quote=True)
+        cards.append('<article class="publication" data-pub-type="' + h(r["type"], quote=True)
+                     + '" data-doi="' + h(doi, quote=True) + '" data-year="' + year
+                     + '"><div><div class="pub-year">' + year + '</div><div class="venue">' + label
+                     + '</div></div><div><h3>' + anchor(doi_url(doi), r["title"]) + '</h3><p class="authors">'
+                     + authors + '</p><p class="venue-full">' + h(r["venue"]) + '</p><div class="item-links">'
+                     + anchor(doi_url(doi), "DOI ↗") + anchor(SITE + publication_path(doi), "Publication details ↗")
+                     + '</div></div></article>')
+    if not cards:
+        return html
+    return html[:start] + "\n      " + "\n      ".join(cards) + html[start:]
+
+
 def discovery_pages(records, html):
     reports = catalogue_reports()
     citations = bibliography(records)["citations"]
@@ -487,9 +511,14 @@ def discovery_pages(records, html):
     write_research_updates(items, build_time)
     paths.append("research-updates/")
     sitemap = ET.Element("urlset", xmlns="http://www.sitemaps.org/schemas/sitemap/0.9")
-    # List only valid public HTML landing pages and the original report catalogue.
-    for path in sorted(set(paths + ["reports/"])):
-        ET.SubElement(ET.SubElement(sitemap, "url"), "loc").text = SITE + path
+    # Canonical HTML, public report PDFs and the existing CV. The reviewed explainer
+    # is generated by the next build step; drafts and empty report slots are excluded.
+    urls = {SITE + path for path in paths + ["reports/", "research-explainers/", "resources/Anuranjan-Jha-CV.pdf"]}
+    if Path("scripts/eucnc-2025-explainer.html").is_file():
+        urls.add(SITE + "research-explainers/eucnc-2025/")
+    urls.update(pdf for report in reports for pdf in report["pdfs"])
+    for url in sorted(urls):
+        ET.SubElement(ET.SubElement(sitemap, "url"), "loc").text = url
     ET.ElementTree(sitemap).write(OUT / "sitemap.xml", encoding="utf-8", xml_declaration=True)
     for path in paths:
         if not (OUT / path / "index.html").is_file():
@@ -502,7 +531,7 @@ def discovery_pages(records, html):
         raise ValueError("Unexpected homepage footer")
     html = html.replace('</div></footer>', footer + '</div></footer>', 1)
     html = html.replace('</head>', '<link rel="alternate" type="application/rss+xml" title="Research updates" href="/rss.xml">\n</head>', 1)
-    print(f"Discovery: {len(records)} publication pages, {len(reports)} report pages, {len(items)} RSS items and {len(paths)+1} sitemap URLs.")
+    print(f"Discovery: {len(records)} publication pages, {len(reports)} report pages, {len(items)} RSS items and {len(urls)} sitemap URLs.")
     return html
 
 
@@ -518,7 +547,15 @@ def main():
     metadata = json.dumps(scholarly_metadata(records), ensure_ascii=False).replace("<", "\\u003c")
     if html.count("</head>") != 1:
         raise ValueError("Unexpected website head")
-    html = html.replace("</head>", '<script id="academic-structured-data" type="application/ld+json">' + metadata + '</script>\n</head>', 1)
+    schema_tag = '<script id="academic-structured-data" type="application/ld+json">' + metadata + '</script>'
+    marker = r'<script id="academic-structured-data" type="application/ld\+json">[\s\S]*?</script>'
+    if re.search(marker, html):
+        html, count = re.subn(marker, lambda _: schema_tag, html)
+        if count != 1:
+            raise ValueError("Duplicate academic structured data")
+    else:
+        html = html.replace("</head>", schema_tag + "\n</head>", 1)
+    html = static_publications(html, records)
     html = discovery_pages(records, html)
     index.write_text(html, encoding="utf-8")
     (OUT / "robots.txt").write_text("User-agent: *\nAllow: /\nSitemap: " + SITE + "sitemap.xml\n", encoding="utf-8")
