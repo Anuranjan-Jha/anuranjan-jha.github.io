@@ -35,7 +35,12 @@ jobs:
           # Same input and fixed renderer must produce an identical PDF.
           python3 scripts/build_academic_resources.py --out "$RUNNER_TEMP/cv-repro-check"
           cmp _site/resources/Anuranjan-Jha-CV.pdf "$RUNNER_TEMP/cv-repro-check/Anuranjan-Jha-CV.pdf"
-          sha256sum /usr/share/fonts/truetype/dejavu/DejaVuSans{,-Bold,-Oblique,-BoldOblique}.ttf
+          # Stop rather than silently changing the CV when runner fonts change.
+          printf '%s\n' \
+            'b4c632e3cdf9acc7f28758fb5a323c8524d7fc6660d46904d9b6cbe2809c419c  /usr/share/fonts/truetype/dejavu/DejaVuSans.ttf' \
+            'e1d733afbbfce842a1b43dced0c9885a76a4e67290dc7e690c4e9b76ebfc7d23  /usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf' \
+            'e6bb3d31b3afd8070753da4bac76ac6f97d99743d0bf070d7fe01336a1f1ae42  /usr/share/fonts/truetype/dejavu/DejaVuSans-Oblique.ttf' \
+            'db536b2436d5823489aec205adfaee70629633dbe6c5c2d135ac6934e522e905  /usr/share/fonts/truetype/dejavu/DejaVuSans-BoldOblique.ttf' | sha256sum --check --strict
       - name: Persist verified publication metadata
         run: |
           git config user.name 'github-actions[bot]'
