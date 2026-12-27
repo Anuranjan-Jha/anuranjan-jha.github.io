@@ -1,0 +1,148 @@
+{
+  "identity": "Anuranjan Jha",
+  "orcid": "0009-0007-7657-2389",
+  "checked_at": "2026-12-27T06:19:52.742408+00:00",
+  "sources": {
+    "IIT Mandi faculty news": "checked",
+    "InfoComm Lab announcements": "checked",
+    "InfoComm Lab awards": "checked"
+  },
+  "items": [
+    {
+      "id": "6143e05c18ff5f6ee951",
+      "category": "Conference",
+      "date": "2026-09",
+      "title": "Research presentation — IEEE PIMRC 2026",
+      "source_url": "https://infocomm.iitmandi.ac.in/announcements.html",
+      "source": "InfoComm Lab announcements"
+    },
+    {
+      "id": "ca756bba9e821adbed10",
+      "category": "Publication",
+      "date": "2026-09",
+      "title": "Optimal Detection and Phase Optimization in IRS Assisted AmBC with Correlated Ambient Source",
+      "source_url": "https://doi.org/10.1109/pimrc69400.2026.11711672",
+      "source": "ORCID / Crossref"
+    },
+    {
+      "id": "aa94d8fe9c562d4ab041",
+      "category": "Conference",
+      "date": "2026-07-17",
+      "title": "Research presentation — IEEE SPCOM 2026",
+      "source_url": "https://infocomm.iitmandi.ac.in/announcements.html",
+      "source": "InfoComm Lab announcements"
+    },
+    {
+      "id": "ac2ab4dd45aeec490227",
+      "category": "Publication",
+      "date": "2026-07",
+      "title": "Detection in Ambient Backscatter Communication System with Multi-Antenna Tag-Reader Pair with Correlated Ambient Source Signal",
+      "source_url": "https://doi.org/10.1109/spcom71105.2026.11622949",
+      "source": "ORCID / Crossref"
+    },
+    {
+      "id": "475e7291f25b6b3f8d4f",
+      "category": "Talk",
+      "date": "2026-04",
+      "title": "Second doctoral open seminar · IIT Mandi",
+      "source_url": "https://anuranjan-jha.github.io/#news",
+      "source": "Previously approved academic profile"
+    },
+    {
+      "id": "235d3ed0cd1953829538",
+      "category": "Conference",
+      "date": "2025-10",
+      "title": "Research poster — India Mobile Congress 2025",
+      "source_url": "https://anuranjan-jha.github.io/#news",
+      "source": "Previously approved academic profile"
+    },
+    {
+      "id": "90c7bbcc5cce341f8590",
+      "category": "Conference",
+      "date": "2025-06-05",
+      "title": "Research presentation — IEEE EuCNC/6G Summit",
+      "source_url": "https://faculty.iitmandi.ac.in/~adarsh/",
+      "source": "IIT Mandi faculty news"
+    },
+    {
+      "id": "23f42b0a55cf0fe1aa6b",
+      "category": "Publication",
+      "date": "2025-06-03",
+      "title": "Optimal Detector with Correlated RF Source Signal in Ambient Backscatter Communication Systems",
+      "source_url": "https://doi.org/10.1109/eucnc/6gsummit63408.2025.11036936",
+      "source": "ORCID / Crossref"
+    },
+    {
+      "id": "86cb80a5ff59b3ae3435",
+      "category": "Achievement",
+      "date": "2025-05",
+      "title": "Sanchar Mitra Certificate of Recognition · Department of Telecommunications",
+      "source_url": "https://www.linkedin.com/in/anuranjanjha/",
+      "source": "Public LinkedIn profile"
+    },
+    {
+      "id": "2d2f3402556cc054a832",
+      "category": "Talk",
+      "date": "2025-02",
+      "title": "First doctoral open seminar · IIT Mandi",
+      "source_url": "https://anuranjan-jha.github.io/#news",
+      "source": "Previously approved academic profile"
+    },
+    {
+      "id": "9febc179ecf41b40a374",
+      "category": "Award",
+      "date": "2024-12-17",
+      "title": "Best Poster Award — IEEE ANTS-24",
+      "source_url": "https://faculty.iitmandi.ac.in/~adarsh/",
+      "source": "IIT Mandi faculty news"
+    },
+    {
+      "id": "0835c473618038b9792c",
+      "category": "Conference",
+      "date": "2024-12-17",
+      "title": "Research presentation — IEEE ANTS-24",
+      "source_url": "https://faculty.iitmandi.ac.in/~adarsh/",
+      "source": "IIT Mandi faculty news"
+    },
+    {
+      "id": "409b28107203bdadc79d",
+      "category": "Publication",
+      "date": "2024-12-15",
+      "title": "Detection at Multi-Antenna Reader with Correlated RF Source in Ambient Backscatter Communication",
+      "source_url": "https://doi.org/10.1109/ants63515.2024.10898371",
+      "source": "ORCID / Crossref"
+    },
+    {
+      "id": "87292a510446dfefaab4",
+      "category": "Award",
+      "date": "2024-12-10",
+      "title": "IEEE CommSoc Travel Grant — IEEE ANTS-24",
+      "source_url": "https://faculty.iitmandi.ac.in/~adarsh/",
+      "source": "IIT Mandi faculty news"
+    },
+    {
+      "id": "8578300fb3039735a7fc",
+      "category": "Conference",
+      "date": "2024-10-17",
+      "title": "Conference participation — World Telecommunication Standardization Assembly (WTSA-24)",
+      "source_url": "https://faculty.iitmandi.ac.in/~adarsh/",
+      "source": "IIT Mandi faculty news"
+    },
+    {
+      "id": "28159fa4e95b0e5491fe",
+      "category": "Conference",
+      "date": "2024-10-17",
+      "title": "Conference participation — India Mobile Congress (IMC-2024)",
+      "source_url": "https://faculty.iitmandi.ac.in/~adarsh/",
+      "source": "IIT Mandi faculty news"
+    },
+    {
+      "id": "239c2d295b0ab39c0715",
+      "category": "Award",
+      "date": "2024-09-30",
+      "title": "Travel and accommodation support — World Telecommunication Standardization Assembly (WTSA-24)",
+      "source_url": "https://faculty.iitmandi.ac.in/~adarsh/",
+      "source": "IIT Mandi faculty news"
+    }
+  ]
+}
