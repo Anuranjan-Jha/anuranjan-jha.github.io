@@ -1,0 +1,35 @@
+name: Validate public peer review credit sync
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'scripts/sync_publications.py'
+      - 'index.html'
+      - '.github/workflows/validate-peer-review-sync.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Test privacy filtering and public ORCID connectivity
+        run: |
+          python3 - <<'PY'
+          import runpy
+          from pathlib import Path
+          m = runpy.run_path('scripts/sync_publications.py', run_name='validation')
+          m['self_test']()
+          result = m['sync_public_peer_reviews']()
+          assert set(result) == {'count', 'checked_at'}
+          assert type(result['count']) is int and result['count'] >= 0, 'Public ORCID count unavailable; do not deploy yet'
+          assert isinstance(result['checked_at'], str)
+          assert 'peer-review-status' in Path('index.html').read_text()
+          print('Public ORCID connectivity, count-only output, and privacy tests passed.')
+          PY
