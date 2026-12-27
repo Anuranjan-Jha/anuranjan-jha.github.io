@@ -1,0 +1,59 @@
+{
+  "orcid": "0009-0007-7657-2389",
+  "checked_at": "2026-12-27T05:18:30.225995+00:00",
+  "sources": {
+    "Crossref": "ok",
+    "ORCID": "ok"
+  },
+  "records": [
+    {
+      "doi": "10.1109/spcom71105.2026.11622949",
+      "title": "Detection in Ambient Backscatter Communication System with Multi-Antenna Tag-Reader Pair with Correlated Ambient Source Signal",
+      "year": 2026,
+      "type": "proceedings-article",
+      "venue": "2026 International Conference on Signal Processing and Communications (SPCOM)",
+      "authors": [
+        "Anuranjan Jha",
+        "Adarsh Patel"
+      ],
+      "verified_by": "ORCID + Crossref"
+    },
+    {
+      "doi": "10.1109/pimrc69400.2026.11711672",
+      "title": "Optimal Detection and Phase Optimization in IRS Assisted AmBC with Correlated Ambient Source",
+      "year": 2026,
+      "type": "proceedings-article",
+      "venue": "2026 IEEE 37th International Symposium on Personal, Indoor and Mobile Radio Communications (PIMRC)",
+      "authors": [
+        "Anuranjan Jha",
+        "Adarsh Patel"
+      ],
+      "verified_by": "ORCID + Crossref"
+    },
+    {
+      "doi": "10.1109/eucnc/6gsummit63408.2025.11036936",
+      "title": "Optimal Detector with Correlated RF Source Signal in Ambient Backscatter Communication Systems",
+      "year": 2025,
+      "type": "proceedings-article",
+      "venue": "2025 Joint European Conference on Networks and Communications &amp; 6G Summit (EuCNC/6G Summit)",
+      "authors": [
+        "Anuranjan Jha",
+        "Vidhi Desai",
+        "Adarsh Patel"
+      ],
+      "verified_by": "ORCID + Crossref"
+    },
+    {
+      "doi": "10.1109/ants63515.2024.10898371",
+      "title": "Detection at Multi-Antenna Reader with Correlated RF Source in Ambient Backscatter Communication",
+      "year": 2024,
+      "type": "proceedings-article",
+      "venue": "2024 IEEE International Conference on Advanced Networks and Telecommunications Systems (ANTS)",
+      "authors": [
+        "Anuranjan Jha",
+        "Adarsh Patel"
+      ],
+      "verified_by": "ORCID + Crossref"
+    }
+  ]
+}
