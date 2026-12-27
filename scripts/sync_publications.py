@@ -124,6 +124,40 @@ def orcid_dois():
     return result
 
 
+def count_public_peer_review_credits(data):
+    """Aggregate public, organization-asserted ORCID review groups only."""
+    if data.get("path") != f"/{ORCID}/peer-reviews" or not isinstance(data.get("group"), list):
+        raise ValueError("Unexpected ORCID peer review response")
+    total = 0
+    for group in data["group"]:
+        subgroups = group.get("peer-review-group")
+        if not isinstance(subgroups, list):
+            raise ValueError("Unexpected ORCID review group")
+        for subgroup in subgroups:
+            summaries = subgroup.get("peer-review-summary")
+            if not isinstance(summaries, list):
+                raise ValueError("Unexpected ORCID review summary")
+            if any(str(s.get("visibility", "")).upper() == "PUBLIC"
+                   and str(((s.get("source") or {}).get("source-client-id") or {}).get("path", "")).startswith("APP-")
+                   and str(s.get("reviewer-role") or "reviewer").lower() == "reviewer"
+                   and str(s.get("review-type") or "review").lower() == "review"
+                   for s in summaries):
+                total += 1  # one credit per ORCID-deduplicated review subgroup
+    return total
+
+
+def sync_public_peer_reviews():
+    # Never use credentials, private records, full review endpoints, or store review metadata.
+    try:
+        data = get_json(f"https://pub.orcid.org/v3.0/{ORCID}/peer-reviews", orcid=True)
+        count = count_public_peer_review_credits(data)
+        print(f"ORCID public organizational peer review credits: {count}.")
+        return {"count": count, "checked_at": dt.datetime.now(dt.timezone.utc).isoformat()}
+    except Exception as exc:
+        print(f"::warning::ORCID public peer review count unavailable ({type(exc).__name__})")
+        return {"count": None, "checked_at": None}
+
+
 def main():
     cached = json.loads(OUT.read_text()) if OUT.exists() else {"records": []}
     # Retain prior verified records across temporary failures or incomplete indexes.
@@ -171,7 +205,7 @@ def main():
     except Exception as exc:
         print(f"::warning::ORCID works unavailable ({type(exc).__name__}); preserving cached entries")
     result = {"orcid": ORCID, "checked_at": dt.datetime.now(dt.timezone.utc).isoformat(),
-              "sources": sources, "records": sorted(records.values(), key=lambda r: (-r["year"], r["title"].casefold(), r["doi"]))}
+              "sources": sources, "peer_reviews": sync_public_peer_reviews(), "records": sorted(records.values(), key=lambda r: (-r["year"], r["title"].casefold(), r["doi"]))}
     OUT.write_text(json.dumps(result, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     print(f"Sources: {sources}. {len(records)} verified DOI records.")
 
@@ -191,6 +225,17 @@ def self_test():
     assert normalize(dict(base, **{"container-title": []})) is None
     future = dict(base, published={"date-parts": [[dt.date.today().year + 1]]})
     assert normalize(future) is None
+    public_review = {"visibility": "PUBLIC", "source": {"source-client-id": {"path": "APP-TEST"}}}
+    private_review = dict(public_review, visibility="PRIVATE")
+    self_review = dict(public_review, source={"source-orcid": {"path": ORCID}})
+    peer_data = {"path": f"/{ORCID}/peer-reviews", "group": [{"peer-review-group": [
+        {"peer-review-summary": [public_review, public_review]},
+        {"peer-review-summary": [private_review]},
+        {"peer-review-summary": [self_review]},
+        {"peer-review-summary": [dict(public_review, **{"reviewer-role": "editor"})]},
+    ]}]}
+    assert count_public_peer_review_credits(peer_data) == 1
+    assert count_public_peer_review_credits({"path": f"/{ORCID}/peer-reviews", "group": []}) == 0
     print("Public identity, DOI, publication type, venue and date checks passed.")
 
 
