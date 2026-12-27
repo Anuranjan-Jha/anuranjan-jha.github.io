@@ -83,6 +83,11 @@ jobs:
           path: ${{ runner.temp }}/research-explainer-drafts/
           retention-days: 14
           if-no-files-found: ignore
+      - name: Apply shared academic light and dark theme
+        run: |
+          python3 scripts/build_academic_theme.py --self-test
+          python3 scripts/build_academic_theme.py
+          cmp _site/resources/Anuranjan-Jha-CV.pdf "$RUNNER_TEMP/cv-repro-check/Anuranjan-Jha-CV.pdf"
       - name: Add optional GoatCounter visitor counter to every HTML page
         env:
           GOATCOUNTER_SITE: ${{ vars.GOATCOUNTER_SITE }}
