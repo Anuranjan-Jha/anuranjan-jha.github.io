@@ -305,18 +305,18 @@ def tag_meta(name, text):
     return '<meta name="' + h(name, quote=True) + '" content="' + h(str(text), quote=True) + '">'
 
 
-def write_page(path, title, description, body, meta=()):
+def write_page(path, title, description, body, meta=(), extra_style=""):
     url = SITE + path
     dest = OUT / path / "index.html"
     dest.parent.mkdir(parents=True, exist_ok=True)
     style = """*{box-sizing:border-box}body{margin:0;background:#fcfcfa;color:#172c3a;font:16px/1.65 system-ui,sans-serif}header{background:#102c3d;color:white;padding:18px 24px}nav,main,footer{max-width:900px;margin:auto}nav{display:flex;gap:20px;flex-wrap:wrap}nav a{color:white}main{padding:35px 24px 60px}h1{font:2rem/1.25 Georgia,serif;margin:15px 0 20px}h2{font:1.3rem Georgia,serif}a{color:#075b5b;text-underline-offset:3px}ul{padding-left:22px}li{margin-bottom:20px}small,.muted{color:#566a73}pre{white-space:pre-wrap;overflow-wrap:anywhere;border:1px solid #dce6e7;padding:16px;background:#eef5f4;border-radius:8px}footer{padding:20px 24px;border-top:1px solid #dce6e7}a:focus-visible{outline:3px solid #087a78} @media(max-width:600px){h1{font-size:1.65rem}nav{gap:12px}}"""
-    nav = "".join(anchor(SITE + p, label) for p, label in (("", "Anuranjan Jha"), ("publications/", "Publications"), ("technical-reports/", "Technical reports"), ("rss.xml", "RSS")))
+    nav = "".join(anchor(SITE + p, label) for p, label in (("", "Anuranjan Jha"), ("publications/", "Publications"), ("technical-reports/", "Technical reports"), ("research-updates/", "Research updates"), ("rss.xml", "RSS")))
     dest.write_text('<!doctype html>\n<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
                     + '<title>' + h(title) + ' | Anuranjan Jha</title>' + tag_meta("description", description)
                     + '<link rel="canonical" href="' + h(url, quote=True) + '">'
                     + '<link rel="alternate" type="application/rss+xml" title="Research updates" href="' + SITE + 'rss.xml">'
                     + ''.join(tag_meta(key, value) for key, value in meta if value)
-                    + '<style>' + style + '</style></head><body><header><nav aria-label="Site navigation">' + nav + '</nav></header><main>'
+                    + '<style>' + style + extra_style + '</style></head><body><header><nav aria-label="Site navigation">' + nav + '</nav></header><main>'
                     + '<h1>' + h(title) + '</h1>' + body + '</main><footer>' + anchor(SITE, "Academic homepage")
                     + ' · Indian Institute of Technology Mandi</footer></body></html>\n', encoding="utf-8")
 
@@ -361,6 +361,79 @@ def rss_items(news, records, reports):
             ident = hashlib.sha256((category + "|" + title + "|" + date).encode()).hexdigest()[:24]
             items.append((category, title, url, date, "Verified public research news", "urn:anuranjan-jha:news:" + ident, False))
     return sorted(items, key=lambda i: (i[3], i[1]), reverse=True)
+
+
+def write_research_updates(items, build_time):
+    """Render the exact verified RSS items as an accessible, readable HTML timeline."""
+    categories = ("Publication", "Technical report", "Award", "Talk", "Conference", "Achievement")
+    present = {item[0] for item in items}
+    options = "".join('<option value="' + h(c, quote=True) + '">' + h(c) + '</option>'
+                      for c in categories if c in present)
+    entries = []
+    for category, title, url, date, desc, guid, permalink in items:
+        when = ('<time datetime="' + h(date, quote=True) + '">' + h(date) + '</time>'
+                if valid_date(date) and len(date) in (7, 10) else h(date or "Date not reported"))
+        entries.append('<li class="research-entry" data-category="' + h(category, quote=True) + '">'
+                       + '<div class="entry-meta"><span class="entry-kind">' + h(category) + '</span><span>' + when + '</span></div>'
+                       + '<h2>' + anchor(url, title) + '</h2><p>' + h(desc) + '</p></li>')
+    feed = SITE + "rss.xml"
+    stamp = build_time.strftime("%d %b %Y, %H:%M IST")
+    body = ('<section class="updates-intro" aria-label="RSS subscription">'
+            '<p class="updates-lead">Verified publications, public technical reports, awards, talks, conferences and academic achievements.</p>'
+            '<div class="subscribe-panel"><div><h2>Subscribe to research updates</h2>'
+            '<p>Add the feed URL to an RSS reader to receive new research updates automatically.</p></div>'
+            '<label for="rss-address" class="field-label">RSS feed URL</label>'
+            '<div class="feed-row"><input id="rss-address" type="url" readonly value="' + h(feed, quote=True) + '">'
+            '<button id="copy-feed" type="button">Copy feed link</button></div>'
+            '<div class="feed-links">' + anchor(feed, "View RSS XML") + '<span id="copy-status" role="status"></span></div></div>'
+            '<p class="muted updated-label">Last updated: <time datetime="' + h(build_time.isoformat(timespec="seconds"), quote=True) + '">' + h(stamp) + '</time></p></section>'
+            '<section aria-label="Research update catalogue"><div class="update-controls">'
+            '<label for="update-type" class="field-label">Category<select id="update-type"><option value="">All updates</option>' + options + '</select></label>'
+            '<label for="update-search" class="field-label">Search<input id="update-search" type="search" placeholder="Title, venue or keyword"></label></div>'
+            '<p id="update-count" class="muted" role="status" aria-live="polite">Showing ' + str(len(items)) + ' of ' + str(len(items)) + ' updates.</p>'
+            '<ul id="research-timeline" class="research-timeline">' + "".join(entries) + '</ul>'
+            '<p id="no-updates" hidden>No matching updates. Try a different search or category.</p></section>')
+    body += r'''<script>
+(() => {
+  'use strict';
+  const category = document.getElementById('update-type');
+  const query = document.getElementById('update-search');
+  const cards = [...document.querySelectorAll('#research-timeline .research-entry')];
+  const count = document.getElementById('update-count');
+  const empty = document.getElementById('no-updates');
+  function filter() {
+    const words = query.value.toLocaleLowerCase().trim().split(/\s+/).filter(Boolean);
+    let shown = 0;
+    for (const card of cards) {
+      const text = card.textContent.toLocaleLowerCase();
+      const match = (!category.value || card.dataset.category === category.value) && words.every(word => text.includes(word));
+      card.hidden = !match;
+      if (match) shown++;
+    }
+    count.textContent = 'Showing ' + shown + ' of ' + cards.length + ' updates.';
+    empty.hidden = shown !== 0;
+  }
+  category.addEventListener('change', filter);
+  query.addEventListener('input', filter);
+  const address = document.getElementById('rss-address');
+  const status = document.getElementById('copy-status');
+  document.getElementById('copy-feed').addEventListener('click', async () => {
+    try {
+      await navigator.clipboard.writeText(address.value);
+      status.textContent = 'Feed link copied.';
+    } catch (_) {
+      address.focus(); address.select();
+      status.textContent = 'Feed URL selected. Copy it to your clipboard.';
+    }
+  });
+})();
+</script>'''
+    style = """.updates-lead{max-width:720px;font-size:1.05rem;margin-top:0}.subscribe-panel{border:1px solid #cbdedb;background:#eef5f4;border-radius:12px;padding:22px;margin:26px 0 14px}.subscribe-panel h2{margin:0 0 6px;font-size:1.4rem}.subscribe-panel p{margin:0 0 16px}.field-label{display:block;font-size:.85rem;font-weight:650;color:#314b57}.feed-row{display:flex;gap:10px;align-items:stretch;margin-top:5px}.feed-row input,.update-controls input,.update-controls select{width:100%;min-width:0;border:1px solid #aebfc4;border-radius:7px;background:white;color:#172c3a;padding:11px 12px;font:inherit;font-size:.94rem}.feed-row input{flex:1}.feed-row button{border:1px solid #075b5b;border-radius:7px;background:#075b5b;color:white;font:inherit;font-size:.94rem;font-weight:650;padding:10px 16px;white-space:nowrap;cursor:pointer}.feed-row button:hover{background:#054848}.feed-links{display:flex;flex-wrap:wrap;gap:12px;margin-top:10px;font-size:.9rem}.updated-label{font-size:.87rem;margin-bottom:28px}.update-controls{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:16px}.update-controls select,.update-controls input{display:block;margin-top:5px}.research-timeline{list-style:none;margin:12px 0 0;padding:0;border-top:1px solid #dce6e7}.research-entry{padding:21px 0;border-bottom:1px solid #dce6e7;margin:0}.research-entry[hidden],#no-updates[hidden]{display:none!important}.entry-meta{display:flex;align-items:center;flex-wrap:wrap;gap:10px;font-size:.84rem;color:#526770}.entry-kind{font-size:.78rem;font-weight:650;border-radius:5px;background:#e8eeee;color:#22494a;padding:3px 9px}.research-entry[data-category="Publication"] .entry-kind{background:#e1f0ed;color:#145b50}.research-entry[data-category="Technical report"] .entry-kind{background:#e6edf5;color:#2a4e74}.research-entry[data-category="Award"] .entry-kind{background:#f5eddb;color:#71571a}.research-entry h2{font:600 1.08rem/1.45 system-ui,sans-serif;margin:8px 0 4px}.research-entry h2 a{text-decoration:none}.research-entry h2 a:hover{text-decoration:underline}.research-entry p{margin:0;color:#566a73;font-size:.91rem}.feed-row button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #087a78;outline-offset:2px}@media(max-width:600px){.update-controls{grid-template-columns:1fr;gap:12px}.feed-row{flex-direction:column}.subscribe-panel{padding:17px}.feed-row button{width:100%}}"""
+    write_page("research-updates/", "Research Updates & RSS", "Verified research updates and RSS feed for Anuranjan Jha, IIT Mandi.", body, extra_style=style)
+    generated = (OUT / "research-updates/index.html").read_text(encoding="utf-8")
+    if generated.count('class="research-entry" data-category=') != len(items):
+        raise RuntimeError("Research updates HTML does not match RSS record count")
+    print(f"Research updates: {len(items)} feed entries rendered; RSS link preserved.")
 
 
 def discovery_pages(records, html):
@@ -410,6 +483,9 @@ def discovery_pages(records, html):
         if valid_date(date) and len(date) == 10:
             ET.SubElement(item, "pubDate").text = format_datetime(dt.datetime.combine(dt.date.fromisoformat(date), dt.time(), tzinfo=dt.timezone.utc), usegmt=True)
     ET.ElementTree(rss).write(OUT / "rss.xml", encoding="utf-8", xml_declaration=True)
+    build_time = dt.datetime.now(dt.timezone(dt.timedelta(hours=5, minutes=30)))
+    write_research_updates(items, build_time)
+    paths.append("research-updates/")
     sitemap = ET.Element("urlset", xmlns="http://www.sitemaps.org/schemas/sitemap/0.9")
     # List only valid public HTML landing pages and the original report catalogue.
     for path in sorted(set(paths + ["reports/"])):
@@ -420,8 +496,7 @@ def discovery_pages(records, html):
             raise RuntimeError("Missing discovery page: " + path)
     ET.parse(OUT / "rss.xml")
     ET.parse(OUT / "sitemap.xml")
-    footer = '<p><a href="/publications/">Publication pages</a> · <a href="/technical-reports/">Technical report pages</a> · <a href="/rss.xml">RSS research feed</a></p>'
-    build_time = dt.datetime.now(dt.timezone(dt.timedelta(hours=5, minutes=30)))
+    footer = '<p><a href="/publications/">Publication pages</a> · <a href="/technical-reports/">Technical report pages</a> · <a href="/research-updates/">Research Updates &amp; RSS</a> · <a href="/rss.xml">RSS research feed</a></p>'
     footer += f'<p>Last updated: <time datetime="{build_time.isoformat(timespec="seconds")}">{build_time.strftime("%d %b %Y, %H:%M IST")}</time></p>'
     if html.count('</footer>') != 1:
         raise ValueError("Unexpected homepage footer")
