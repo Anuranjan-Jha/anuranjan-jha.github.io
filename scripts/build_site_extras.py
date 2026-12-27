@@ -421,6 +421,8 @@ def discovery_pages(records, html):
     ET.parse(OUT / "rss.xml")
     ET.parse(OUT / "sitemap.xml")
     footer = '<p><a href="/publications/">Publication pages</a> · <a href="/technical-reports/">Technical report pages</a> · <a href="/rss.xml">RSS research feed</a></p>'
+    build_time = dt.datetime.now(dt.timezone(dt.timedelta(hours=5, minutes=30)))
+    footer += f'<p>Last updated: <time datetime="{build_time.isoformat(timespec="seconds")}">{build_time.strftime("%d %b %Y, %H:%M IST")}</time></p>'
     if html.count('</footer>') != 1:
         raise ValueError("Unexpected homepage footer")
     html = html.replace('</div></footer>', footer + '</div></footer>', 1)
