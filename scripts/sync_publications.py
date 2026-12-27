@@ -3,7 +3,6 @@
 import datetime as dt
 import html
 import json
-import os
 import re
 import time
 from pathlib import Path
@@ -32,8 +31,7 @@ def clean(value):
 
 def get_json(url, orcid=False):
     headers = {"Accept": "application/json", "User-Agent": "AnuranjanJhaAcademicWebsite/1.0 (https://anuranjan-jha.github.io/)"}
-    if orcid and os.environ.get("ORCID_READ_TOKEN"):
-        headers["Authorization"] = "Bearer " + os.environ["ORCID_READ_TOKEN"]
+    # The public API is intentionally anonymous: never request limited/private works.
     for attempt in range(3):
         try:
             with urlopen(Request(url, headers=headers), timeout=25) as response:
@@ -60,23 +58,39 @@ def normalize(work, on_orcid=False):
     authors = work.get("author") or []
     # ORCID filter can also match non-author contributors. Require author identity.
     if not any(author_orcid(a) == ORCID for a in authors):
-        if not on_orcid or not any(name_match(a) for a in authors):
+        # Public ORCID DOI + publisher name is sufficient only if the matching
+        # author has no contradictory ORCID in the publisher metadata.
+        if not on_orcid or not any(name_match(a) and not author_orcid(a) for a in authors):
             return None
     titles = work.get("title") or []
     title = clean(titles[0] if titles else "")
     venues = work.get("container-title") or []
     venue = clean(venues[0] if venues else "")
-    year = None
+    year, published_date = None, None
+    today = dt.date.today()
     for field in ("published", "published-print", "published-online", "issued"):
         parts = (work.get(field) or {}).get("date-parts") or []
-        if parts and parts[0] and isinstance(parts[0][0], int):
-            year = parts[0][0]
-            break
-    if not title or not year or not 1900 <= year <= dt.date.today().year + 1:
+        if not parts or not isinstance(parts[0], list) or not 1 <= len(parts[0]) <= 3:
+            continue
+        p = parts[0]
+        if not all(type(n) is int for n in p):
+            continue
+        try:
+            earliest = dt.date(* (p + [1] * (3 - len(p))))
+        except ValueError:
+            continue
+        if earliest > today or earliest.year < 1900:
+            continue
+        year = earliest.year
+        published_date = earliest.isoformat()[:{1: 4, 2: 7, 3: 10}[len(p)]]
+        break
+    if not title or not venue or not year:
         return None
     names = [clean(a.get("name") or (str(a.get("given", "")) + " " + str(a.get("family", "")))) for a in authors]
-    return {"doi": doi, "title": title, "year": year, "type": kind, "venue": venue,
-            "authors": [n for n in names if n], "verified_by": "ORCID + Crossref" if on_orcid else "Crossref ORCID"}
+    if not all(names):
+        return None
+    return {"doi": doi, "title": title, "year": year, "published_date": published_date, "type": kind, "venue": venue,
+            "authors": names, "verified_by": "ORCID + Crossref" if on_orcid else "Crossref ORCID"}
 
 
 def crossref_records():
@@ -100,6 +114,8 @@ def orcid_dois():
     result = set()
     for group in data["group"]:
         for work in group.get("work-summary", []):
+            if work.get("visibility", "").upper() != "PUBLIC":
+                continue
             for item in (work.get("external-ids") or {}).get("external-id", []):
                 if item.get("external-id-type", "").lower() == "doi" and item.get("external-id-relationship") == "self":
                     doi = doi_key(item.get("external-id-value"))
@@ -111,7 +127,15 @@ def orcid_dois():
 def main():
     cached = json.loads(OUT.read_text()) if OUT.exists() else {"records": []}
     # Retain prior verified records across temporary failures or incomplete indexes.
-    records = {r["doi"]: r for r in cached.get("records", [])}
+    if cached.get("orcid", ORCID) != ORCID:
+        raise ValueError("Cached identity mismatch")
+    records = {r["doi"]: r for r in cached.get("records", [])
+               if doi_key(r.get("doi")) == r.get("doi") and r.get("type") in TYPES
+               and r.get("verified_by") in {"ORCID + Crossref", "Crossref ORCID"}
+               and type(r.get("year")) is int and 1900 <= r["year"] <= dt.date.today().year
+               and clean(r.get("title")) and clean(r.get("venue"))
+               and isinstance(r.get("authors"), list) and r["authors"]
+               and all(isinstance(a, str) and clean(a) for a in r["authors"])}
     sources = {"Crossref": "unavailable", "ORCID": "unavailable"}
     direct = {}
     try:
@@ -131,6 +155,8 @@ def main():
         for doi in sorted(identifiers):
             try:
                 work = direct.get(doi) or get_json(CROSSREF + "/" + quote(doi, safe=""))["message"]
+                if doi_key(work.get("DOI")) != doi:
+                    raise ValueError("Publisher DOI does not match public ORCID record")
                 entry = normalize(work, on_orcid=True)
                 if entry:
                     records[entry["doi"]] = entry
@@ -160,7 +186,12 @@ def self_test():
     assert normalize(name_only, on_orcid=True) is not None
     assert normalize(dict(base, type="posted-content")) is None
     assert normalize(dict(base, author=[{"given": "Other", "family": "Jha"}]), on_orcid=True) is None
-    print("Identity, DOI and publication-type checks passed.")
+    wrong_id = dict(base, author=[{"given": "Anuranjan", "family": "Jha", "ORCID": "https://orcid.org/0000-0001-2345-6789"}])
+    assert normalize(wrong_id, on_orcid=True) is None
+    assert normalize(dict(base, **{"container-title": []})) is None
+    future = dict(base, published={"date-parts": [[dt.date.today().year + 1]]})
+    assert normalize(future) is None
+    print("Public identity, DOI, publication type, venue and date checks passed.")
 
 
 if __name__ == "__main__":
