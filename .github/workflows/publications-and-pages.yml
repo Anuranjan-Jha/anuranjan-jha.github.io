@@ -23,17 +23,19 @@ jobs:
         with:
           ref: main
       - name: Synchronize ORCID and Crossref
-        env:
-          ORCID_READ_TOKEN: ${{ secrets.ORCID_READ_TOKEN }}
         run: python3 scripts/sync_publications.py
       - name: Install PDF generation dependency
-        run: python3 -m pip install --disable-pip-version-check "reportlab>=4.4,<5"
+        run: python3 -m pip install --disable-pip-version-check "reportlab==4.5.1" "pillow==13.0.0" "charset-normalizer==3.5.3"
       - name: Generate CV, BibTeX and publication statistics
         run: |
           python3 scripts/build_academic_resources.py --out _site/resources
           test -s _site/resources/Anuranjan-Jha-CV.pdf
           test -s _site/resources/publications.bib
           test -s _site/resources/summary.json
+          # Same input and fixed renderer must produce an identical PDF.
+          python3 scripts/build_academic_resources.py --out "$RUNNER_TEMP/cv-repro-check"
+          cmp _site/resources/Anuranjan-Jha-CV.pdf "$RUNNER_TEMP/cv-repro-check/Anuranjan-Jha-CV.pdf"
+          sha256sum /usr/share/fonts/truetype/dejavu/DejaVuSans{,-Bold,-Oblique,-BoldOblique}.ttf
       - name: Persist verified publication metadata
         run: |
           git config user.name 'github-actions[bot]'
