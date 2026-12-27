@@ -215,7 +215,7 @@ def pdf_cv(path, records, month):
         story.append(Paragraph(title, heading))
 
     def row(when, content, style=body):
-        entry = Table([[Paragraph(escape(when), label), Paragraph(content, style)]],
+        entry = Table([[Paragraph(escape(when).replace(" / ", "<br/>"), label), Paragraph(content, style)]],
                       colWidths=[label_width, content_width - label_width], hAlign="LEFT")
         entry.setStyle(TableStyle([("VALIGN", (0, 0), (-1, -1), "TOP"),
                                   ("LEFTPADDING", (0, 0), (0, 0), 0),
@@ -254,6 +254,7 @@ def pdf_cv(path, records, month):
     section("Doctoral Research Experience")
     for card in research_cards:
         row("", "<b>" + escape(card.one("h3").text()) + "</b><br/>" + escape(card.one("p").text()))
+    awards_start = len(story)
     section("Honors, Awards &amp; Recognition")
     def award_year(card):
         date = card.one("time").text()
@@ -261,6 +262,8 @@ def pdf_cv(path, records, month):
         return int(match.group()) if match else 0
     for card in sorted(awards_cards, key=award_year, reverse=True):
         row(card.one("time").text(), "<b>" + escape(card.one("h3").text()) + "</b><br/>" + escape(card.one("p").text()))
+
+    story[awards_start:] = [KeepTogether(story[awards_start:])]
 
     section("Research Publications")
     seq = 0
@@ -281,10 +284,13 @@ def pdf_cv(path, records, month):
 
     section("Professional Service")
     row("Peer reviewer", "; ".join(escape(s.text()) for s in service_items) + ".")
+    teaching_start = len(story)
     section("Teaching Experience")
     story.append(Paragraph("Teaching assistant, IIT Mandi", subhead))
     for entry in timelines[1].all("li"):
         item(entry)
+    story[teaching_start:] = [KeepTogether(story[teaching_start:])]
+
     section("Selected Academic Activities")
     for entry in talks:
         item(entry)
