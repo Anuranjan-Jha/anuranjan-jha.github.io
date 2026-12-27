@@ -83,6 +83,13 @@ jobs:
           path: ${{ runner.temp }}/research-explainer-drafts/
           retention-days: 14
           if-no-files-found: ignore
+      - name: Add optional GoatCounter visitor counter to every HTML page
+        env:
+          GOATCOUNTER_SITE: ${{ vars.GOATCOUNTER_SITE }}
+        run: |
+          python3 scripts/build_visitor_counter.py --self-test
+          python3 scripts/build_visitor_counter.py
+          cmp _site/resources/Anuranjan-Jha-CV.pdf "$RUNNER_TEMP/cv-repro-check/Anuranjan-Jha-CV.pdf"
       - uses: actions/upload-pages-artifact@v4
         with:
           path: _site
