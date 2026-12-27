@@ -61,6 +61,10 @@ jobs:
           cp index.html publications.json research-news.json _site/
           if [ -d assets ]; then cp -R assets _site/; fi
           touch _site/.nojekyll
+      - name: Build verified site tools, SEO and link health checks
+        run: |
+          python3 scripts/build_site_extras.py
+          cmp _site/resources/Anuranjan-Jha-CV.pdf "$RUNNER_TEMP/cv-repro-check/Anuranjan-Jha-CV.pdf"
       - uses: actions/upload-pages-artifact@v4
         with:
           path: _site
