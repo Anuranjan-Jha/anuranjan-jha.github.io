@@ -65,6 +65,24 @@ jobs:
         run: |
           python3 scripts/build_site_extras.py
           cmp _site/resources/Anuranjan-Jha-CV.pdf "$RUNNER_TEMP/cv-repro-check/Anuranjan-Jha-CV.pdf"
+      - name: Build opt-in reviewed research explainers
+        continue-on-error: true
+        timeout-minutes: 3
+        run: |
+          if ! command -v ffmpeg >/dev/null; then
+            sudo apt-get update -qq && sudo apt-get install -y ffmpeg || echo "Optional video encoder unavailable"
+          fi
+          python3 scripts/build_research_explainers.py
+      - name: Confirm CV remains unchanged after optional explainer build
+        run: cmp _site/resources/Anuranjan-Jha-CV.pdf "$RUNNER_TEMP/cv-repro-check/Anuranjan-Jha-CV.pdf"
+      - name: Retain metadata-only LaTeX explainer drafts
+        uses: actions/upload-artifact@v4
+        continue-on-error: true
+        with:
+          name: research-explainer-drafts
+          path: ${{ runner.temp }}/research-explainer-drafts/
+          retention-days: 14
+          if-no-files-found: ignore
       - uses: actions/upload-pages-artifact@v4
         with:
           path: _site
