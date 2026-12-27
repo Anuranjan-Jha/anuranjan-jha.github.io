@@ -83,18 +83,9 @@ def bibtex(records):
     return "% Generated from verified public ORCID and Crossref metadata. UTF-8.\n% Journal and conference papers only; no draft or reserved DOI.\n\n" + "\n\n".join(entries) + "\n"
 
 
-def pdf_cv(path, records, month):
-    """Classic academic-CV layout; only public, allowlisted academic data.
-
-    The existing verified DOI feed supplies publications. The repository's
-    own public index.html supplies academic profile, education, research,
-    awards, teaching, service and talks. No unrestricted web scraping,
-    private files, submission statuses or DOI-registry writes are involved.
-    A missing required section aborts deployment rather than dropping content.
-    """
+def public_academic_tree():
+    """Read the allowlisted, repository-owned public homepage as HTML."""
     from html.parser import HTMLParser
-    from reportlab.lib.enums import TA_RIGHT
-    from reportlab.platypus import Table, TableStyle
 
     class Element:
         def __init__(self, tag, attrs=()):
@@ -150,7 +141,23 @@ def pdf_cv(path, records, month):
 
     parser = PublicHTML()
     parser.feed(Path("index.html").read_text(encoding="utf-8"))
-    root = parser.root
+    return parser.root
+
+
+def pdf_cv(path, records, month):
+    """Classic academic-CV layout; only public, allowlisted academic data.
+
+    The existing verified DOI feed supplies publications. The repository's
+    own public index.html supplies academic profile, education, research,
+    awards, teaching, service and talks. No unrestricted web scraping,
+    private files, submission statuses or DOI-registry writes are involved.
+    A missing required section aborts deployment rather than dropping content.
+    """
+    from html.parser import HTMLParser
+    from reportlab.lib.enums import TA_RIGHT
+    from reportlab.platypus import Table, TableStyle
+
+    root = public_academic_tree()
     home = root.one("section", ident="home")
     research = root.one("section", ident="research")
     experience = root.one("section", ident="experience")
@@ -310,6 +317,121 @@ def pdf_cv(path, records, month):
     doc.build(story, onFirstPage=footer, onLaterPages=footer)
 
 
+def industry_resume(path, records, month):
+    """One-column, industry-oriented public resume with verified publication updates.
+
+    Engineering experience is curated from demonstrated public research; no
+    invented benchmark improvements, proprietary skills or manuscript statuses.
+    The verified source and selected publications are refreshed automatically.
+    Education, methods and selected honors come from the public homepage.
+    """
+    root = public_academic_tree()
+    home = root.one("section", ident="home")
+    education = root.one("section", ident="experience").all("ul", cls="timeline")
+    methods = root.one("section", ident="research").one("div", cls="methods").all("span")
+    awards = root.one("section", ident="awards").all("article", cls="award")
+    if home.one("h1").text() != "Anuranjan Jha" or not education or not methods or not awards:
+        raise ValueError("Public industry resume data incomplete")
+
+    # Reuse the Unicode font family registered by pdf_cv; keep the PDF text
+    # selectable and reading order linear for recruitment/ATS systems.
+    regular = "CV-Regular" if "CV-Regular" in pdfmetrics.getRegisteredFontNames() else "Helvetica"
+    bold = "CV-Bold" if regular == "CV-Regular" else "Helvetica-Bold"
+    blue = colors.HexColor("#174F74")
+    ink = colors.HexColor("#17242D")
+    muted = colors.HexColor("#485967")
+    rule = colors.HexColor("#CBD6DD")
+    margin = 37
+    doc = SimpleDocTemplate(str(path), pagesize=A4, leftMargin=margin, rightMargin=margin,
+                            topMargin=31, bottomMargin=34, title="Anuranjan Jha - Wireless R&D Resume",
+                            author="Anuranjan Jha", subject="Wireless physical-layer research and algorithm development", invariant=1)
+    name = ParagraphStyle("IndustryName", fontName=bold, fontSize=24, leading=29, textColor=ink, spaceAfter=3)
+    title = ParagraphStyle("IndustryTitle", fontName=regular, fontSize=11.2, leading=14.8, textColor=blue, spaceAfter=4)
+    contact = ParagraphStyle("IndustryContact", fontName=regular, fontSize=8.7, leading=12, textColor=muted, spaceAfter=2)
+    heading = ParagraphStyle("IndustryHeading", fontName=bold, fontSize=11.5, leading=14.7, textColor=blue,
+                             spaceBefore=8, spaceAfter=4, keepWithNext=True)
+    body = ParagraphStyle("IndustryBody", fontName=regular, fontSize=9.9, leading=13.2, textColor=ink, spaceAfter=3.5)
+    bullet = ParagraphStyle("IndustryBullet", parent=body, leftIndent=10, firstLineIndent=-10, spaceAfter=3.2)
+    cite = ParagraphStyle("IndustryCitation", parent=body, fontSize=9.15, leading=12, spaceAfter=4)
+    small = ParagraphStyle("IndustrySmall", parent=contact, fontSize=8.2, leading=11, spaceAfter=1)
+
+    def link(url, text):
+        return f'<link href="{escape(url, {chr(34): "&quot;"})}" color="#174F74">{escape(text)}</link>'
+
+    story = [Paragraph("Anuranjan Jha", name),
+             Paragraph("Wireless R&amp;D | PHY-Layer Signal Processing | Receiver Algorithm Development", title),
+             Paragraph(escape(home.one("p", cls="overline").text()) + " &nbsp; | &nbsp; Himachal Pradesh, India &nbsp; | &nbsp; " + link("mailto:d20008@students.iitmandi.ac.in", "d20008@students.iitmandi.ac.in"), contact),
+             Paragraph(link(SITE, "Website") + " &nbsp; | &nbsp; " + link("https://github.com/Anuranjan-Jha", "GitHub") + " &nbsp; | &nbsp; " + link("https://www.linkedin.com/in/anuranjanjha/", "LinkedIn") + " &nbsp; | &nbsp; " + link("https://scholar.google.com/citations?user=zMdhWm8AAAAJ", "Google Scholar") + " &nbsp; | &nbsp; " + link("https://orcid.org/" + ORCID, "ORCID"), contact),
+             HRFlowable(width="100%", thickness=.9, color=rule, spaceBefore=3, spaceAfter=2)]
+
+    def section(text):
+        story.append(Paragraph(text, heading))
+
+    def line(markup, style=body):
+        story.append(Paragraph(markup, style))
+
+    def point(markup):
+        line("• " + markup, bullet)
+
+    section("PROFESSIONAL SUMMARY")
+    line("Doctoral researcher in statistical signal processing and wireless communications, specializing in physical-layer detector design, multi-antenna ambient backscatter communications (AmBC), correlated RF signal models and IRS/RIS-assisted systems. Combines mathematical analysis, algorithm development and MATLAB-based numerical validation.")
+    section("TECHNICAL SKILLS")
+    line("<b>Wireless systems:</b> AmBC, MIMO/MISO, multi-antenna receiver processing, correlated RF sources, IRS/RIS phase optimization.")
+    line("<b>Signal processing:</b> Statistical detection and estimation, Neyman-Pearson and likelihood-ratio tests, covariance modeling, ROC and performance analysis.")
+    line("<b>Methods and software:</b> " + "; ".join(escape(m.text()) for m in methods) + ".")
+    section("RESEARCH &amp; ALGORITHM DEVELOPMENT")
+    line("<b>Doctoral Research Scholar | InfoComm Lab, IIT Mandi</b>")
+    point("Designed statistical detectors for correlated RF source signals at multi-antenna AmBC receivers; analyzed detection and false-alarm probabilities and receiver operating characteristics.")
+    point("Modeled spatial and temporal RF-source correlation in multi-antenna source, tag and reader systems using stochastic and covariance-based signal models.")
+    point("Investigated receiver design, linear combining and IRS/RIS phase-shift optimization for correlated ambient signals in energy-efficient wireless links.")
+    point("Validated analytical performance measures through MATLAB Monte Carlo simulations and numerical evaluation of receiver algorithms.")
+    section("EDUCATION")
+    for entry in education[0].all("li"):
+        details = [escape(p.text()) for p in entry.all("p") if p.text()]
+        text = "<b>" + escape(entry.one("strong").text()) + "</b> | " + escape(entry.one("time").text())
+        if details:
+            text += " — " + "; ".join(details)
+        line(text)
+    section("SELECTED PUBLICATIONS")
+    journals = sum(r["type"] == "journal-article" for r in records)
+    conferences = len(records) - journals
+    line(f"{len(records)} verified published papers ({journals} journal, {conferences} conference). Recent selections; " + link(SITE + "#publications", "full bibliography") + ".", small)
+    # Abbreviations are restricted to the four already-verified venue/DOI pairs.
+    short_venue = {"10.1109/pimrc69400.2026.11711672": "IEEE PIMRC",
+                   "10.1109/spcom71105.2026.11622949": "SPCOM",
+                   "10.1109/eucnc/6gsummit63408.2025.11036936": "EuCNC / 6G Summit",
+                   "10.1109/ants63515.2024.10898371": "IEEE ANTS"}
+    selections = sorted(records, key=lambda r: (-r["year"], r["type"] != "journal-article", r["title"].casefold()))[:4]
+    for r in selections:
+        venue = short_venue.get(r["doi"], r["venue"] or ("Journal article" if r["type"] == "journal-article" else "Conference paper"))
+        # Display the published title exactly, with a clickable DOI label.
+        line("<b>" + escape(r["title"]) + "</b> — " + escape(venue) + ", " + str(r["year"]) + ". " + link(doi_url(r["doi"]), "DOI"), cite)
+    section("HONORS &amp; RECOGNITION")
+    def year(card):
+        match = re.search(r"\b(?:19|20)\d{2}\b", card.one("time").text())
+        return int(match.group()) if match else 0
+    recent_awards = sorted(awards, key=year, reverse=True)[:4]
+    # Keep compact descriptions; recognition is not automatically inferred.
+    line("; ".join(escape(card.one("h3").text()) + (f" ({year(card)})" if year(card) else "") for card in recent_awards) + ".")
+    line("<b>Technical portfolio:</b> " + link(SITE + "reports/", "Public technical reports") + " | " + link(SITE + "resources/Anuranjan-Jha-CV.pdf", "Full academic CV") + ".", small)
+    line("Publication metadata synchronized from public ORCID/Crossref records: " + escape(month) + ".", small)
+
+    def page_footer(canvas, document):
+        canvas.saveState()
+        width, _ = A4
+        canvas.setStrokeColor(rule)
+        canvas.line(margin, 27, width - margin, 27)
+        canvas.setFont(regular, 7.6)
+        canvas.setFillColor(muted)
+        canvas.drawString(margin, 15, "Anuranjan Jha | Wireless Research & Development")
+        canvas.drawRightString(width - margin, 15, str(document.page))
+        canvas.restoreState()
+        if document.page > 2:
+            raise ValueError("Industry resume exceeds two pages; review public metadata lengths")
+
+    doc.build(story, onFirstPage=page_footer, onLaterPages=page_footer)
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--out", type=Path, required=True)
@@ -333,7 +455,10 @@ def main():
     pdf_path = args.out / "Anuranjan-Jha-CV.pdf"
     pdf_cv(pdf_path, records, month)
     assert pdf_path.read_bytes().startswith(b"%PDF-") and pdf_path.stat().st_size > 2000
-    print(f"Generated CV, BibTeX and verified publication statistics for {len(records)} publications.")
+    industry_path = args.out / "Anuranjan-Jha-Industry-Resume.pdf"
+    industry_resume(industry_path, records, month)
+    assert industry_path.read_bytes().startswith(b"%PDF-") and industry_path.stat().st_size > 2000
+    print(f"Generated CV, industry resume, BibTeX and verified publication statistics for {len(records)} publications.")
 
 
 if __name__ == "__main__":
