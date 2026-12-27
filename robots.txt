@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://anuranjan-jha.github.io/sitemap.xml
