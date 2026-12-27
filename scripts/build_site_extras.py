@@ -520,6 +520,15 @@ def discovery_pages(records, html):
     for url in sorted(urls):
         ET.SubElement(ET.SubElement(sitemap, "url"), "loc").text = url
     ET.ElementTree(sitemap).write(OUT / "sitemap.xml", encoding="utf-8", xml_declaration=True)
+    # Google supports UTF-8 text sitemaps (one absolute URL per line).
+    # Derive from the identical verified URL set, not a second manual catalogue.
+    plain_sitemap = OUT / "sitemap.txt"
+    plain_sitemap.write_text("\n".join(sorted(urls)) + "\n", encoding="utf-8")
+    xml_urls = indexnow_sitemap((OUT / "sitemap.xml").read_bytes())
+    plain_urls = plain_sitemap.read_text(encoding="utf-8").splitlines()
+    if len(plain_urls) != len(urls) or set(plain_urls) != urls or xml_urls != urls:
+        raise RuntimeError("XML and plain-text sitemap URL sets do not match")
+    print(f"Sitemap validation: {len(plain_urls)} identical, unique canonical URLs in XML and text formats.")
     for path in paths:
         if not (OUT / path / "index.html").is_file():
             raise RuntimeError("Missing discovery page: " + path)
@@ -661,12 +670,12 @@ def main():
     html = static_publications(html, records)
     html = discovery_pages(records, html)
     index.write_text(html, encoding="utf-8")
-    (OUT / "robots.txt").write_text("User-agent: *\nAllow: /\nSitemap: " + SITE + "sitemap.xml\n", encoding="utf-8")
+    (OUT / "robots.txt").write_text("User-agent: *\nAllow: /\nSitemap: " + SITE + "sitemap.xml\nSitemap: " + SITE + "sitemap.txt\n", encoding="utf-8")
     monitor_links(html, records, code["repositories"])
     indexnow_notifications()
     if hashlib.sha256(cv.read_bytes()).hexdigest() != cv_hash:
         raise RuntimeError("CV bytes changed during site enhancement")
-    for path in (RES / "citations.json", RES / "research-code.json", OUT / "sitemap.xml", OUT / "robots.txt"):
+    for path in (RES / "citations.json", RES / "research-code.json", OUT / "sitemap.xml", OUT / "sitemap.txt", OUT / "robots.txt"):
         if not path.is_file() or not path.stat().st_size:
             raise RuntimeError(f"Missing site resource: {path}")
     print(f"Site extras: {len(records)} verified BibTeX entries, {len(code['repositories'])} opted-in public repositories, structured metadata and sitemap; CV bytes unchanged.")
