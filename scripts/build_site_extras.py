@@ -535,6 +535,109 @@ def discovery_pages(records, html):
     return html
 
 
+# IndexNow is a public site-ownership proof, not an account credential.
+# Only previously deployed canonical URLs from the verified sitemap may be notified.
+INDEXNOW_KEY = "44576749c0924233ac6d0ebbadc68daa"
+INDEXNOW_HOST = "anuranjan-jha.github.io"
+INDEXNOW_STATE = "resources/indexnow-notifications.json"
+INDEXNOW_ENDPOINT = "https://api.indexnow.org/indexnow"
+
+
+def indexnow_fetch(url, limit):
+    with request(url, headers={"Cache-Control": "no-cache"}, timeout=12) as response:
+        raw = response.read(limit + 1)
+    if len(raw) > limit:
+        raise ValueError("IndexNow input exceeds the size limit")
+    return raw
+
+
+def indexnow_public_url(url):
+    if not isinstance(url, str):
+        return False
+    parsed = urlsplit(url)
+    return (parsed.scheme == "https" and parsed.netloc == INDEXNOW_HOST
+            and not parsed.query and not parsed.fragment and url.startswith(SITE))
+
+
+def indexnow_sitemap(raw):
+    root = ET.fromstring(raw)
+    ns = "{http://www.sitemaps.org/schemas/sitemap/0.9}"
+    if root.tag != ns + "urlset":
+        raise ValueError("Unexpected sitemap format")
+    return {n.text for n in root.findall(ns + "url/" + ns + "loc")
+            if indexnow_public_url(n.text)}
+
+
+def indexnow_notifications():
+    """Notify Bing/IndexNow of newly published URLs once, on the next existing build.
+
+    The live sitemap is intersected with today's verified sitemap so draft reports,
+    unrelated domains and not-yet-deployed pages are never submitted. The public
+    ledger records accepted URLs, never indexing status or confidential information.
+    Notification failures do not prevent the academic website from deploying.
+    """
+    key_name = INDEXNOW_KEY + ".txt"
+    key_url = SITE + key_name
+    (OUT / key_name).write_text(INDEXNOW_KEY, encoding="utf-8")
+    state_file = OUT / INDEXNOW_STATE
+    notified = set()
+    status = "awaiting_key_deployment"
+    try:
+        current = indexnow_sitemap((OUT / "sitemap.xml").read_bytes())
+        try:
+            previous = json.loads(indexnow_fetch(SITE + INDEXNOW_STATE, 2_000_000))
+            if (previous.get("host") != INDEXNOW_HOST or previous.get("version") != 1
+                    or not isinstance(previous.get("notified"), list)):
+                raise ValueError("Invalid IndexNow notification ledger")
+            notified = {u for u in previous["notified"] if indexnow_public_url(u)}
+        except HTTPError as exc:
+            if exc.code != 404:
+                raise
+        # A fresh key must first be successfully deployed and publicly readable.
+        if indexnow_fetch(key_url, 256).decode("utf-8").strip() != INDEXNOW_KEY:
+            raise ValueError("IndexNow ownership key not yet publicly verified")
+        live = indexnow_sitemap(indexnow_fetch(SITE + "sitemap.xml", 2_000_000))
+        eligible = current & live
+        new = sorted(eligible - notified)[:100]
+        status = "no_new_public_urls"
+        if new:
+            # Notify relevant index pages again only when a new paper/report exists.
+            related = set()
+            if any(urlsplit(u).path.startswith("/publications/p-") for u in new):
+                related.update([SITE, SITE + "publications/", SITE + "research-updates/"])
+            if any(re.fullmatch(r"/technical-reports/tr-\d+/", urlsplit(u).path)
+                   or re.fullmatch(r"/reports/tr-\d+/[^/]+\.pdf", urlsplit(u).path, re.I) for u in new):
+                related.update([SITE, SITE + "technical-reports/", SITE + "reports/", SITE + "research-updates/"])
+            candidates = sorted(set(new) | (related & eligible))
+            with ThreadPoolExecutor(max_workers=4) as pool:
+                checks = list(pool.map(check_remote, candidates))
+            # Submit only URLs confirmed to exist publicly.
+            valid = [url for url, result in zip(candidates, checks) if result[0] == "ok"]
+            if not (set(valid) & set(new)):
+                status = "public_urls_not_yet_reachable"
+            else:
+                body = json.dumps({"host": INDEXNOW_HOST, "key": INDEXNOW_KEY,
+                                   "keyLocation": key_url, "urlList": valid}).encode("utf-8")
+                req = Request(INDEXNOW_ENDPOINT, data=body, method="POST",
+                              headers={"Content-Type": "application/json; charset=utf-8", "User-Agent": USER_AGENT})
+                with urlopen(req, timeout=20) as response:
+                    code = response.status
+                if code not in (200, 202):
+                    raise ValueError("Unexpected IndexNow response: " + str(code))
+                notified.update(valid)
+                status = "accepted" if code == 200 else "accepted_pending_key_validation"
+                print(f"IndexNow: HTTP {code}; {len(valid)} public URL notifications accepted (not an indexing guarantee).")
+    except HTTPError as exc:
+        status = "awaiting_key_deployment" if exc.code == 404 else "retry_on_next_build"
+        print(f"IndexNow: HTTP {exc.code}; notification deferred, deployment continues.")
+    except (OSError, ValueError, TypeError, AttributeError, ET.ParseError, URLError) as exc:
+        status = "retry_on_next_build"
+        print(f"IndexNow: notification deferred ({type(exc).__name__}); deployment continues.")
+    write_json(state_file, {"version": 1, "host": INDEXNOW_HOST, "status": status,
+                            "notified": sorted(notified)})
+    print(f"IndexNow: {status}; {len(notified)} accepted public URLs retained in notification ledger.")
+
+
 def main():
     records = records_from(json.loads(Path("publications.json").read_text(encoding="utf-8")))
     cv = RES / "Anuranjan-Jha-CV.pdf"
@@ -560,6 +663,7 @@ def main():
     index.write_text(html, encoding="utf-8")
     (OUT / "robots.txt").write_text("User-agent: *\nAllow: /\nSitemap: " + SITE + "sitemap.xml\n", encoding="utf-8")
     monitor_links(html, records, code["repositories"])
+    indexnow_notifications()
     if hashlib.sha256(cv.read_bytes()).hexdigest() != cv_hash:
         raise RuntimeError("CV bytes changed during site enhancement")
     for path in (RES / "citations.json", RES / "research-code.json", OUT / "sitemap.xml", OUT / "robots.txt"):
