@@ -43,15 +43,19 @@ def records_from(feed):
         if r.get("verified_by") not in {"ORCID + Crossref", "Crossref ORCID"}:
             continue
         year = r.get("year")
-        if type(year) is not int or not 1900 <= year <= dt.date.today().year + 1:
+        if type(year) is not int or not 1900 <= year <= dt.date.today().year:
             continue
         authors = r.get("authors")
         if not isinstance(authors, list) or not authors or not all(isinstance(a, str) and clean(a) for a in authors):
             continue
         title, venue = clean(r.get("title")), clean(r.get("venue"))
-        if title:
+        if title and venue:
+            published_date = r.get("published_date", str(year))
+            if not isinstance(published_date, str) or not re.fullmatch(r"\d{4}(?:-\d{2}(?:-\d{2})?)?", published_date) or not published_date.startswith(str(year)):
+                published_date = str(year)
             records[doi] = {"doi": doi, "year": year, "title": title, "venue": venue,
-                            "type": r["type"], "authors": [clean(a) for a in authors]}
+                            "type": r["type"], "authors": [clean(a) for a in authors],
+                            "published_date": published_date}
     # Do not deploy an unexpectedly incomplete CV or bibliography.
     if not KNOWN.issubset(records):
         raise ValueError("Verified baseline publications missing; preserving previous deployment")
@@ -180,7 +184,7 @@ def pdf_cv(path, records, month):
         pdfmetrics.registerFontFamily("CV-Regular", normal="CV-Regular", bold="CV-Bold", italic="CV-Italic", boldItalic="CV-BoldItalic")
         regular, bold, italic = "CV-Regular", "CV-Bold", "CV-Italic"
     else:
-        regular, bold, italic = "Helvetica", "Helvetica-Bold", "Helvetica-Oblique"
+        raise RuntimeError("Required classic CV fonts missing; do not change the layout or deploy")
     ink, blue, gray = colors.black, colors.HexColor("#326CB2"), colors.HexColor("#797979")
     margin = 26
     width = A4[0] - 2 * margin - 12
@@ -371,7 +375,7 @@ def main():
                "journal_articles": sum(r["type"] == "journal-article" for r in records),
                "conference_papers": sum(r["type"] == "proceedings-article" for r in records),
                "by_year": dict(sorted(Counter(r["year"] for r in records).items(), reverse=True)),
-               "recent": records[:3]}
+               "recent": sorted(records, key=lambda r: (r["published_date"], r["title"].casefold()), reverse=True)[:3]}
     assert summary["journal_articles"] + summary["conference_papers"] == len(records)
     assert sum(summary["by_year"].values()) == len(records)
     args.out.mkdir(parents=True, exist_ok=True)
