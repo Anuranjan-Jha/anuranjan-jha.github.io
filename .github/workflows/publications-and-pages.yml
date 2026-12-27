@@ -15,6 +15,8 @@ jobs:
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    outputs:
+      sitemap_sha256: ${{ steps.sitemap_manifest.outputs.sha256 }}
     permissions:
       contents: write
       pages: read
@@ -95,6 +97,9 @@ jobs:
           python3 scripts/build_visitor_counter.py --self-test
           python3 scripts/build_visitor_counter.py
           cmp _site/resources/Anuranjan-Jha-CV.pdf "$RUNNER_TEMP/cv-repro-check/Anuranjan-Jha-CV.pdf"
+      - name: Record expected public sitemap digest
+        id: sitemap_manifest
+        run: echo "sha256=$(sha256sum _site/sitemap.txt | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-pages-artifact@v4
         with:
           path: _site
@@ -111,3 +116,106 @@ jobs:
       - name: Deploy website
         id: deployment
         uses: actions/deploy-pages@v4
+  verify-live-discovery:
+    name: Verify live search discovery
+    needs: [build, deploy]
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    permissions: {}
+    steps:
+      - name: Check public sitemaps and every listed URL
+        env:
+          EXPECTED_SITEMAP_SHA256: ${{ needs.build.outputs.sitemap_sha256 }}
+        run: |
+          python3 - <<'PY'
+          import concurrent.futures as cf
+          import os
+          import hashlib
+          import time
+          import xml.etree.ElementTree as ET
+          from html.parser import HTMLParser
+          from urllib.parse import urlsplit
+          from urllib.request import Request, urlopen
+
+          SITE = 'https://anuranjan-jha.github.io/'
+          NS = '{http://www.sitemaps.org/schemas/sitemap/0.9}'
+          HEADERS = {'User-Agent': 'Academic-website-health-check/1.0', 'Cache-Control': 'no-cache'}
+
+          def public_url(url):
+              u = urlsplit(url)
+              return (u.scheme == 'https' and u.netloc == 'anuranjan-jha.github.io'
+                      and not u.query and not u.fragment and not u.username)
+
+          def read_document(url):
+              with urlopen(Request(url, headers=HEADERS), timeout=12) as r:
+                  if r.status != 200 or r.geturl() != url:
+                      raise ValueError('Unexpected sitemap response: ' + url)
+                  body = r.read(2_000_001)
+              if len(body) > 2_000_000:
+                  raise ValueError('Sitemap exceeds health-check limit')
+              return body
+
+          class RobotsMeta(HTMLParser):
+              def __init__(self):
+                  super().__init__()
+                  self.blocked = False
+              def handle_starttag(self, tag, attrs):
+                  a = dict(attrs)
+                  if tag == 'meta' and (a.get('name') or '').lower() in ('robots', 'googlebot'):
+                      self.blocked |= blocked(a.get('content') or '')
+
+          def blocked(value):
+              return bool({'noindex', 'none'} & set(value.lower().replace(',', ' ').split()))
+
+          def check_page(url):
+              try:
+                  with urlopen(Request(url, headers={**HEADERS, 'Range': 'bytes=0-65535'}), timeout=12) as r:
+                      if r.status not in (200, 206) or r.geturl() != url:
+                          raise ValueError('Unexpected response or redirect')
+                      if blocked(r.headers.get('X-Robots-Tag', '')):
+                          raise ValueError('X-Robots-Tag prevents indexing')
+                      if 'text/html' in r.headers.get('Content-Type', '').lower():
+                          parser = RobotsMeta()
+                          parser.feed(r.read(65536).decode('utf-8', errors='replace'))
+                          if parser.blocked:
+                              raise ValueError('Robots meta tag prevents indexing')
+                  return ''
+              except Exception as exc:
+                  return url + ': ' + str(exc)
+
+          def verify():
+              root = ET.fromstring(read_document(SITE + 'sitemap.xml'))
+              if root.tag != NS + 'urlset':
+                  raise ValueError('Unexpected XML sitemap root')
+              xml = [x.text or '' for x in root.findall(NS + 'url/' + NS + 'loc')]
+              plain_raw = read_document(SITE + 'sitemap.txt')
+              if hashlib.sha256(plain_raw).hexdigest() != os.environ['EXPECTED_SITEMAP_SHA256']:
+                  raise ValueError('Live sitemap differs from this deployment; retry after propagation')
+              plain = plain_raw.decode('utf-8').splitlines()
+              if (not xml or len(xml) != len(set(xml)) or len(plain) != len(set(plain))
+                      or set(xml) != set(plain) or not all(public_url(u) for u in xml)):
+                  raise ValueError('Sitemap URL sets differ or contain invalid/duplicate URLs')
+              robots = read_document(SITE + 'robots.txt').decode('utf-8').splitlines()
+              if not all(x in robots for x in ('User-agent: *', 'Allow: /')) or 'Disallow: /' in robots:
+                  raise ValueError('Unexpected robots.txt crawl directives')
+              if not all('Sitemap: ' + SITE + name in robots for name in ('sitemap.xml', 'sitemap.txt')):
+                  raise ValueError('robots.txt does not advertise both sitemaps')
+              with cf.ThreadPoolExecutor(max_workers=4) as pool:
+                  failures = [err for err in pool.map(check_page, sorted(xml)) if err]
+              if failures:
+                  raise ValueError('Public URL check failed:\n' + '\n'.join(failures))
+              return len(xml)
+
+          for attempt in range(3):
+              try:
+                  count = verify()
+                  break
+              except Exception as exc:
+                  print(f'Attempt {attempt + 1}: {exc}', flush=True)
+                  if attempt == 2:
+                      raise
+                  time.sleep(10 * (attempt + 1))
+          print(f'Live sitemap verification passed: {count} unique public URLs reachable.')
+          with open(os.environ['GITHUB_STEP_SUMMARY'], 'a', encoding='utf-8') as summary:
+              summary.write(f'## Live search discovery health\n\nBoth sitemaps match, robots.txt advertises both, and all {count} listed public URLs responded successfully. No detected noindex directive. This verifies public availability, not Google indexing.\n')
+          PY
