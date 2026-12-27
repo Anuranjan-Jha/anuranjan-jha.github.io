@@ -46,13 +46,13 @@
       <article class="research-card"><h3>Intelligent reflecting surfaces</h3><p>IRS-assisted ambient backscatter, phase-shift optimization, interference mitigation and receiver design for future wireless networks.</p></article>
     </div><div class="methods" aria-label="Research methods and tools"><span>Detection theory</span><span>Probability &amp; random processes</span><span>Linear algebra</span><span>Optimization</span><span>MATLAB</span><span>Monte Carlo simulation</span><span>LaTeX</span><span>Python</span></div>
   </div></section>
-  <section class="section" id="publications"><div class="wrap"><div class="section-head"><div><h2>Publications</h2><p>Peer-reviewed conference papers, listed in reverse chronological order.</p></div><a href="https://scholar.google.com/citations?user=zMdhWm8AAAAJ&amp;hl=en">Google Scholar profile ↗</a></div>
+  <section class="section" id="publications"><div class="wrap"><div class="section-head"><div><h2>Publications</h2><p>Published journal and conference papers, listed in reverse chronological order.</p></div><a href="https://scholar.google.com/citations?user=zMdhWm8AAAAJ&amp;hl=en">Google Scholar profile ↗</a></div>
     <div class="pub-list" id="publication-list">
       <article class="publication" data-doi="10.1109/pimrc69400.2026.11711672" data-year="2026"><div><div class="pub-year">2026</div><div class="venue">IEEE PIMRC</div></div><div><h3><a href="https://doi.org/10.1109/PIMRC69400.2026.11711672">Optimal Detection and Phase Optimization in IRS Assisted AmBC with Correlated Ambient Source</a></h3><p class="authors"><strong>Anuranjan Jha</strong>, Adarsh Patel</p><p class="venue-full">IEEE International Symposium on Personal, Indoor and Mobile Radio Communications, Singapore, pp. 1–6.</p><div class="item-links"><a href="https://doi.org/10.1109/PIMRC69400.2026.11711672">DOI ↗</a><a href="https://ieeexplore.ieee.org/document/11711672">IEEE Xplore ↗</a></div></div></article>
       <article class="publication" data-doi="10.1109/spcom71105.2026.11622949" data-year="2026"><div><div class="pub-year">2026</div><div class="venue">IEEE SPCOM</div></div><div><h3><a href="https://doi.org/10.1109/SPCOM71105.2026.11622949">Detection in Ambient Backscatter Communication System with Multi-Antenna Tag-Reader Pair with Correlated Ambient Source Signal</a></h3><p class="authors"><strong>Anuranjan Jha</strong>, Adarsh Patel</p><p class="venue-full">International Conference on Signal Processing and Communications, IISc Bengaluru, India, pp. 1–5.</p><div class="item-links"><a href="https://doi.org/10.1109/SPCOM71105.2026.11622949">DOI ↗</a><a href="https://ieeexplore.ieee.org/document/11622949">IEEE Xplore ↗</a></div></div></article>
       <article class="publication" data-doi="10.1109/eucnc/6gsummit63408.2025.11036936" data-year="2025"><div><div class="pub-year">2025</div><div class="venue">EuCNC &amp; 6G Summit</div></div><div><h3><a href="https://doi.org/10.1109/EuCNC/6GSummit63408.2025.11036936">Optimal Detector with Correlated RF Source Signal in Ambient Backscatter Communication Systems</a></h3><p class="authors"><strong>Anuranjan Jha</strong>, Vidhi Desai, Adarsh Patel</p><p class="venue-full">Joint European Conference on Networks and Communications &amp; 6G Summit, Poznań, Poland, pp. 589–594.</p><div class="item-links"><a href="https://doi.org/10.1109/EuCNC/6GSummit63408.2025.11036936">DOI ↗</a><a href="https://ieeexplore.ieee.org/document/11036936">IEEE Xplore ↗</a><a href="https://faculty.iitmandi.ac.in/~adarsh/Publications/Anuranjan2025-EuCNC-DetWithcorrelaed%20RFinAmBC.pdf">Author-hosted PDF ↗</a><a href="/reports/tr-002/EuCNC.pdf" data-report-id="TR-002">Technical report ↗</a></div></div></article>
       <article class="publication" data-doi="10.1109/ants63515.2024.10898371" data-year="2024"><div><div class="pub-year">2024</div><div class="venue">IEEE ANTS</div></div><div><h3><a href="https://doi.org/10.1109/ANTS63515.2024.10898371">Detection at Multi-Antenna Reader with Correlated RF Source in Ambient Backscatter Communication</a></h3><p class="authors"><strong>Anuranjan Jha</strong>, Adarsh Patel</p><p class="venue-full">IEEE International Conference on Advanced Networks and Telecommunications Systems, IIT Guwahati, India.</p><div class="item-links"><a href="https://doi.org/10.1109/ANTS63515.2024.10898371">DOI ↗</a><a href="https://ieeexplore.ieee.org/document/10898371">IEEE Xplore ↗</a><a href="https://faculty.iitmandi.ac.in/~adarsh/Publications/Anuranjan2024-ANTS-ERF-DetMulti-AntReaderAmBC.pdf">Author-hosted PDF ↗</a><a href="/reports/tr-003/ANTS.pdf" data-report-id="TR-003">Technical report ↗</a></div></div></article>
-    </div><p class="source-status" id="publication-status">Verified bibliography · <a href="https://github.com/Anuranjan-Jha/Anuranjan-Jha">GitHub profile publication list</a></p>
+    </div><p class="source-status" id="publication-status">Verified bibliography · <a href="https://orcid.org/0009-0007-7657-2389">ORCID record</a></p>
   </div></section>
   <section class="section reports-section" id="reports"><div class="wrap"><div class="section-head"><div><h2>Technical reports</h2><p>Extended derivations, supplementary analyses, and versioned report PDFs. Technical reports are listed separately from peer-reviewed publications.</p></div><a href="/reports/">Full report archive ↗</a></div>
     <div class="report-list" id="report-list">
@@ -118,19 +118,28 @@
       document.querySelectorAll('[data-report-id]').forEach(a=>{const updated=reportLinks.get(a.dataset.reportId);if(updated)a.href=updated;else a.href=archiveUrl.href;});
     }catch(error){document.getElementById('report-status').textContent='Live catalogue could not be loaded. Showing the last verified entries; use the full report archive for the latest links.';}
   }
-  // Current verified entries remain available without JavaScript. Additional DOI-linked rows
-  // are imported from the owner's public GitHub profile bibliography when that file is updated.
+  // Keep verified entries and their report links; import DOI-deduplicated records from the daily feed.
   async function refreshPublications(){
     const status=document.getElementById('publication-status'),list=document.getElementById('publication-list');
     try{
-      const markdown=await fetchWithTimeout('https://raw.githubusercontent.com/Anuranjan-Jha/Anuranjan-Jha/refs/heads/main/README.md',12000);
-      const rows=markdown.split(/\r?\n/).map(line=>line.match(/^\|\s*(\d{4})\s*\|\s*([^|]+?)\s*\|\s*\[([^\]]+)\]\((https:\/\/doi\.org\/10\.[^\s)]+)\)\s*(?:<br\s*\/?>)?\s*(.*?)\s*\|\s*$/i)).filter(Boolean);
-      if(!rows.length)throw new Error('Bibliography table not found');
+      const feed=JSON.parse(await fetchWithTimeout('/publications.json',12000));
+      if(!Array.isArray(feed.records)||feed.orcid!=='0009-0007-7657-2389')throw new Error('Invalid publication feed');
       const known=new Set(Array.from(list.querySelectorAll('[data-doi]')).map(n=>uid(n.dataset.doi)));
-      for(const r of rows){const year=r[1],venue=normal(r[2]),title=normal(r[3]),url=safeUrl(r[4],location.href),authors=normal(r[5].replace(/\*\*/g,'').replace(/<[^>]*>/g,''));if(!url||url.hostname!=='doi.org'||!url.pathname.startsWith('/10.'))continue;const doi=uid(decodeURIComponent(url.pathname.slice(1)));if(known.has(doi))continue;known.add(doi);const article=el('article','publication');article.dataset.doi=doi;article.dataset.year=year;const meta=el('div');meta.append(el('div','pub-year',year),el('div','venue',venue));const body=el('div'),header=el('h3');header.append(link(title,url.href));body.append(header);if(authors)body.append(el('p','authors',authors));const links=el('div','item-links');links.append(link('DOI ↗',url.href));body.append(links);article.append(meta,body);list.append(article);}
+      for(const r of feed.records){
+        const doi=uid(r.doi),year=String(r.year),title=normal(r.title),venue=normal(r.venue);
+        if(!/^10\.\d{4,9}\/\S+$/.test(doi)||!/^\d{4}$/.test(year)||!title||known.has(doi))continue;
+        known.add(doi);const url='https://doi.org/'+doi.split('/').map(encodeURIComponent).join('/');
+        const article=el('article','publication');article.dataset.doi=doi;article.dataset.year=year;
+        const meta=el('div');meta.append(el('div','pub-year',year),el('div','venue',r.type==='journal-article'?'Journal article':'Conference paper'));
+        const body=el('div'),header=el('h3');header.append(link(title,url));body.append(header);
+        const authors=el('p','authors');(Array.isArray(r.authors)?r.authors:[]).forEach((name,i)=>{if(i)authors.append(document.createTextNode(', '));authors.append(el(/^anuranjan\s+jha$/i.test(name)?'strong':'span','',name));});if(authors.textContent)body.append(authors);
+        if(venue)body.append(el('p','venue-full',venue));const links=el('div','item-links');links.append(link('DOI ↗',url));body.append(links);article.append(meta,body);list.append(article);
+      }
       Array.from(list.children).sort((a,b)=>Number(b.dataset.year)-Number(a.dataset.year)).forEach(a=>list.append(a));
-      status.replaceChildren(document.createTextNode('Bibliography synchronized with '),link('the GitHub profile publication list','https://github.com/Anuranjan-Jha/Anuranjan-Jha'),document.createTextNode('.'));
-    }catch(error){status.replaceChildren(document.createTextNode('Verified bibliography · '),link('GitHub profile publication list','https://github.com/Anuranjan-Jha/Anuranjan-Jha'));}
+      const sources=Object.entries(feed.sources||{}).map(([name,state])=>name+': '+(state==='ok'?'checked':'unavailable')).join(' · ');
+      const checked=feed.checked_at?new Date(feed.checked_at).toLocaleDateString('en-IN',{dateStyle:'medium',timeZone:'Asia/Kolkata'}):'not yet checked';
+      status.replaceChildren(document.createTextNode('Automatic publication sync · '+sources+' · Last check: '+checked+' · '),link('ORCID record','https://orcid.org/0009-0007-7657-2389'),document.createTextNode(' · '),link('Crossref','https://api.crossref.org/works?filter=orcid:0009-0007-7657-2389'));
+    }catch(error){status.replaceChildren(document.createTextNode('Verified bibliography · Automatic feed temporarily unavailable · '),link('ORCID record','https://orcid.org/0009-0007-7657-2389'));}
   }
   document.getElementById('year').textContent=new Date().getFullYear();refreshReports();refreshPublications();
 </script>
