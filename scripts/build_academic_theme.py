@@ -85,6 +85,73 @@ CSS = r"""
 :root[data-theme] button.academic-theme-toggle:hover {border-color:var(--acad-accent)}
 :root[data-theme] body>header:not(.site-header) button.academic-theme-toggle {background:#1e394d;color:#e4f9f7;border-color:#577486}
 :root[data-theme] #academic-site-visits:not([hidden]) {background:var(--acad-surface)!important;color:var(--acad-text)!important;border-color:var(--acad-border)!important}
+
+/* Responsive presentation only. Desktop navigation and document links are retained. */
+:root[data-theme] .academic-nav-links {display:contents}
+:root[data-theme] button.academic-mobile-menu {display:none}
+@media screen and (max-width:820px) {
+  :root[data-theme] {scroll-padding-top:78px}
+  :root[data-theme] body {overflow-wrap:anywhere}
+  :root[data-theme] :is(main,.wrap,.hero-grid,.details-grid,.research-grid,.publication,.report-card,.updates-grid,.section-head,.grid,.sim,.result,.control-panel,.subscribe-panel,.update-controls) {min-width:0}
+  :root[data-theme] .site-header .header-inner {position:relative;display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:60px;padding:8px 14px}
+  :root[data-theme] .site-header .brand {font-size:clamp(.95rem,3.8vw,1.16rem);min-width:0;white-space:normal;line-height:1.2}
+  :root[data-theme] .site-header .brand span {margin-right:6px}
+  :root[data-theme] .site-header nav.academic-mobile-nav {padding:0;flex-wrap:nowrap;overflow:visible;gap:6px;flex:0 0 auto;margin-left:auto}
+  :root[data-theme] body>header:not(.site-header) {position:relative;padding:8px 14px;z-index:20}
+  :root[data-theme] body>header:not(.site-header) nav.academic-mobile-nav {padding:0;display:flex;align-items:center;flex-wrap:nowrap;gap:6px;min-height:44px}
+  :root[data-theme] body>header:not(.site-header) nav.academic-mobile-nav>a:first-child {margin-right:auto;min-width:0;font-size:clamp(.95rem,3.8vw,1.12rem);font-weight:700;line-height:1.2;white-space:normal}
+  :root[data-theme] nav.academic-mobile-nav .academic-nav-links {display:none}
+  :root[data-theme] nav.academic-mobile-nav.is-open .academic-nav-links {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;position:absolute;z-index:35;top:100%;left:0;right:0;padding:10px 14px;background:var(--acad-surface);border:1px solid var(--acad-border);box-shadow:0 10px 20px #0002;max-height:65vh;overflow-y:auto;overscroll-behavior:contain}
+  :root[data-theme] nav.academic-mobile-nav .academic-nav-links>a {display:flex;align-items:center;min-height:44px;padding:8px 11px;border-radius:5px;text-decoration:none;font-size:.88rem;font-weight:600;color:var(--acad-link);white-space:normal;line-height:1.35}
+  :root[data-theme] nav.academic-mobile-nav .academic-nav-links>a:hover {background:var(--acad-tint);color:var(--acad-link)}
+  :root[data-theme] button.academic-mobile-menu,:root[data-theme] button.academic-theme-toggle {display:inline-flex;align-items:center;justify-content:center;width:auto;flex:0 0 auto;min-height:44px;white-space:nowrap;font:650 .76rem/1.2 system-ui,sans-serif;padding:8px 10px;border:1px solid var(--acad-border);border-radius:6px;background:var(--acad-surface);color:var(--acad-link);cursor:pointer}
+  :root[data-theme] body>header:not(.site-header) button.academic-mobile-menu,:root[data-theme] body>header:not(.site-header) button.academic-theme-toggle {background:#1e394d;color:#e4f9f7;border-color:#577486}
+  :root[data-theme] :is(button,input:not([type="range"]):not([type="checkbox"]):not([type="radio"]),select) {max-width:100%;min-height:44px}
+  :root[data-theme] :is(input[type="search"],input[type="text"],input[type="url"],select) {font-size:16px}
+  :root[data-theme] input[type="range"] {min-height:44px}
+  :root[data-theme] :is(.button,.btn,.small-action,.citation-copy,.item-links a) {min-height:40px;display:inline-flex;align-items:center;white-space:normal;max-width:100%}
+  :root[data-theme] :is(.item-links,.profiles,.contact-links,.resource-links,.hero-actions,.links) {gap:6px 12px;flex-wrap:wrap}
+  :root[data-theme] :is(pre,.math,.citation-preview,.markdown-body table) {max-width:100%;overflow-x:auto;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch}
+  :root[data-theme] :is(img,video,canvas) {max-width:100%}
+  :root[data-theme] .markdown-body {box-sizing:border-box;max-width:100%;padding-inline:14px}
+  :root[data-theme] .markdown-body table {display:block;width:100%;overflow-x:auto}
+  :root[data-theme] .markdown-body table th,:root[data-theme] .markdown-body table td {min-width:5.25rem}
+  :root[data-theme] .markdown-body table td:nth-child(2),:root[data-theme] .markdown-body table th:nth-child(2) {min-width:13rem}
+  :root[data-theme] #academic-site-visits:not([hidden]) {position:static!important;margin:12px auto!important;width:max-content;max-width:95%;box-shadow:none}
+  :root[data-theme] .research-entry {padding:17px 12px}
+  :root[data-theme] .research-entry[data-category="Award"] .entry-kind {background:var(--acad-award-bg);color:var(--acad-award-text)}
+  :root[data-theme] .research-entry[data-category="Technical report"] .entry-kind {background:var(--acad-tint);color:var(--acad-blue)}
+  :root[data-theme] .control-panel {border-color:var(--acad-border)}
+  :root[data-theme] .control label {flex-wrap:wrap}
+}
+@media screen and (max-width:600px) {
+  :root[data-theme] body>header:not(.site-header)+main {padding-inline:clamp(13px,4vw,22px)}
+  :root[data-theme] .site-header~main .wrap {padding-inline:16px}
+  :root[data-theme] #home h1 {font-size:clamp(2.4rem,10vw,3.4rem);line-height:1.08}
+  :root[data-theme] #home .hero-actions {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  :root[data-theme] #home .hero-actions .button {justify-content:center;text-align:center;padding:10px 8px;line-height:1.35;min-height:44px}
+  :root[data-theme] .publication {grid-template-columns:minmax(0,1fr);gap:8px;padding-block:18px}
+  :root[data-theme] .publication h3 {font-size:1.06rem;line-height:1.5}
+  :root[data-theme] .publication .pub-year {font-size:1.3rem}
+  :root[data-theme] .pub-filter-grid,.update-controls {grid-template-columns:minmax(0,1fr)}
+  :root[data-theme] .feed-row {flex-direction:column}
+  :root[data-theme] .feed-row button {width:100%}
+  :root[data-theme] :is(.grid,.sim) {grid-template-columns:minmax(0,1fr)}
+  :root[data-theme] .card:not(.sim) {padding:14px}
+  :root[data-theme] .sim .result {padding:12px}
+  :root[data-theme] .sim .stats {grid-template-columns:repeat(2,minmax(0,1fr))}
+  :root[data-theme] .sim .stats .stat:last-child {grid-column:1/-1}
+  :root[data-theme] .sim .legend {justify-content:flex-start;gap:8px;padding:8px}
+  :root[data-theme] .academic-theme-toolbar {margin-bottom:10px}
+}
+@media screen and (max-width:360px) {
+  :root[data-theme] .site-header .header-inner {padding-inline:10px;gap:4px}
+  :root[data-theme] body>header:not(.site-header) {padding-inline:10px}
+  :root[data-theme] button.academic-mobile-menu,:root[data-theme] button.academic-theme-toggle {padding-inline:8px}
+  :root[data-theme] :is(.timeline li,.news-list li) {grid-template-columns:minmax(0,1fr);gap:4px}
+  :root[data-theme] .publication-metrics div {padding:7px}
+}
+
 @media print {
   :root[data-theme] {color-scheme:light;--acad-bg:#fff;--acad-surface:#fff;--acad-text:#111;--acad-heading:#111;--acad-muted:#333;--acad-link:#111;--acad-accent:#333;--acad-border:#ddd;--acad-tint:#f5f5f5;--acad-gold:#333;--acad-button:#fff;--acad-on-button:#111}
   :root[data-theme] :is(.academic-theme-toolbar,.academic-theme-toggle,#academic-site-visits) {display:none!important}
@@ -109,6 +176,39 @@ JS = r"""
     }
     if (persist) { try { localStorage.setItem(key, mode); } catch (_) {} }
   }
+  function setupMobileNavigation() {
+    const nav = document.querySelector('header nav');
+    if (!nav || nav.classList.contains('academic-mobile-nav')) return;
+    const home = !!nav.closest('.site-header');
+    const links = Array.from(nav.children).filter(el => el.tagName === 'A');
+    const items = home ? links : links.slice(1);
+    if (!items.length) return;
+    const group = document.createElement('div');
+    group.id = 'academic-nav-links'; group.className = 'academic-nav-links';
+    nav.insertBefore(group, items[0]);
+    items.forEach(link => group.appendChild(link));
+    const menu = document.createElement('button');
+    menu.type = 'button'; menu.className = 'academic-mobile-menu';
+    menu.textContent = 'Menu'; menu.setAttribute('aria-controls', group.id);
+    menu.setAttribute('aria-expanded', 'false'); menu.setAttribute('aria-label', 'Open navigation');
+    nav.insertBefore(menu, group);
+    nav.classList.add('academic-mobile-nav');
+    function setOpen(open) {
+      nav.classList.toggle('is-open', open);
+      menu.setAttribute('aria-expanded', String(open));
+      menu.setAttribute('aria-label', open ? 'Close navigation' : 'Open navigation');
+      menu.textContent = open ? 'Close' : 'Menu';
+    }
+    menu.addEventListener('click', () => setOpen(!nav.classList.contains('is-open')));
+    group.addEventListener('click', e => { if (e.target.closest('a')) setOpen(false); });
+    document.addEventListener('click', e => { if (!nav.contains(e.target)) setOpen(false); });
+    document.addEventListener('keydown', e => {
+      if (e.key === 'Escape' && nav.classList.contains('is-open')) { setOpen(false); menu.focus(); }
+    });
+    const narrow = window.matchMedia('(max-width:820px)');
+    if (narrow.addEventListener) narrow.addEventListener('change', () => setOpen(false));
+    else if (narrow.addListener) narrow.addListener(() => setOpen(false));
+  }
   function mount() {
     toggle = document.getElementById('theme-toggle');
     if (!toggle) {
@@ -126,6 +226,7 @@ JS = r"""
     toggle.classList.add('academic-theme-toggle');
     toggle.addEventListener('click', () => apply(mode === 'dark' ? 'light' : 'dark', true));
     apply(mode);
+    setupMobileNavigation();
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mount, {once:true});
   else mount();
