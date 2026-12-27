@@ -156,9 +156,16 @@ def install(root):
                 raise ValueError('Homepage theme initializer changed; review to avoid duplicate handlers.')
             html = html.replace(OLD_INIT, NEW_INIT, 1)
         heads = list(re.finditer(r'</head\s*>', html, re.I))
-        if not heads:
-            raise ValueError(f'No head element found in {page}')
-        pos = heads[-1].start()
+        if heads:
+            pos = heads[-1].start()
+        else:
+            # HTML permits omitted head tags. The legacy explainer index
+            # has an implicit head ending after its inline stylesheet.
+            styles = list(re.finditer(r'</style\s*>', html, re.I))
+            titles = list(re.finditer(r'</title\s*>', html, re.I))
+            if not (styles or titles):
+                raise ValueError(f'No safe head insertion point in {page}')
+            pos = max(m.end() for m in styles + titles)
         page.write_text(html[:pos] + HEAD + '\n' + html[pos:], encoding='utf-8')
         count += 1
     if not count:
@@ -173,6 +180,8 @@ def self_test():
         report = '<html><head></head><body><a href="report.pdf">Report</a></body></html>'
         (root / 'index.html').write_text(home, encoding='utf-8')
         (root / 'report.html').write_text(report, encoding='utf-8')
+        implicit = '<!doctype html><html><title>Explainers</title><style>body{color:black}</style><h1>Explainers</h1></html>'
+        (root / 'implicit.html').write_text(implicit, encoding='utf-8')
         (root / 'report.pdf').write_bytes(b'%PDF-1.7\noriginal bytes')
         (root / 'rss.xml').write_text('<rss/>', encoding='utf-8')
         install(root)
@@ -181,6 +190,7 @@ def self_test():
         install(root)
         assert (root / 'index.html').read_text() == expected_home
         assert (root / 'report.html').read_text() == expected_report
+        assert (root / 'implicit.html').read_text() == implicit.replace('</style>', '</style>' + HEAD + '\n')
         assert (root / 'report.pdf').read_bytes() == b'%PDF-1.7\noriginal bytes'
         assert (root / 'rss.xml').read_text() == '<rss/>'
     print('Theme self-test passed: idempotent HTML injection; links, PDF and RSS preserved.')
