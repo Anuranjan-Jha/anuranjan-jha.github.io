@@ -84,58 +84,223 @@ def bibtex(records):
 
 
 def pdf_cv(path, records, month):
-    # Public academic details curated from the existing IIT Mandi academic homepage.
+    """Classic academic-CV layout; only public, allowlisted academic data.
+
+    The existing verified DOI feed supplies publications. The repository's
+    own public index.html supplies academic profile, education, research,
+    awards, teaching, service and talks. No unrestricted web scraping,
+    private files, submission statuses or DOI-registry writes are involved.
+    A missing required section aborts deployment rather than dropping content.
+    """
+    from html.parser import HTMLParser
+    from reportlab.lib.enums import TA_RIGHT
+    from reportlab.platypus import Table, TableStyle
+
+    class Element:
+        def __init__(self, tag, attrs=()):
+            self.tag, self.attrs, self.items = tag, dict(attrs), []
+
+        def all(self, tag=None, cls=None, ident=None):
+            found = []
+            for child in self.items:
+                if isinstance(child, Element):
+                    if ((tag is None or child.tag == tag)
+                            and (cls is None or cls in child.attrs.get("class", "").split())
+                            and (ident is None or child.attrs.get("id") == ident)):
+                        found.append(child)
+                    found.extend(child.all(tag, cls, ident))
+            return found
+
+        def text(self):
+            if self.tag == "br":
+                return " / "
+            return clean(" ".join(c.text() if isinstance(c, Element) else c for c in self.items))
+
+        def one(self, tag=None, cls=None, ident=None):
+            found = self.all(tag, cls, ident)
+            if len(found) != 1:
+                raise ValueError(f"Expected exactly one public CV element: {tag}, {cls}, {ident}")
+            return found[0]
+
+    class PublicHTML(HTMLParser):
+        VOID = {"area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "param", "source", "track", "wbr"}
+
+        def __init__(self):
+            super().__init__(convert_charrefs=True)
+            self.root = Element("document")
+            self.stack = [self.root]
+
+        def handle_starttag(self, tag, attrs):
+            node = Element(tag, attrs)
+            self.stack[-1].items.append(node)
+            if tag not in self.VOID:
+                self.stack.append(node)
+
+        def handle_startendtag(self, tag, attrs):
+            self.stack[-1].items.append(Element(tag, attrs))
+
+        def handle_endtag(self, tag):
+            for idx in range(len(self.stack) - 1, 0, -1):
+                if self.stack[idx].tag == tag:
+                    del self.stack[idx:]
+                    return
+
+        def handle_data(self, data):
+            self.stack[-1].items.append(data)
+
+    parser = PublicHTML()
+    parser.feed(Path("index.html").read_text(encoding="utf-8"))
+    root = parser.root
+    home = root.one("section", ident="home")
+    research = root.one("section", ident="research")
+    experience = root.one("section", ident="experience")
+    awards = root.one("section", ident="awards")
+    news = root.one("section", ident="news")
+    if home.one("h1").text() != "Anuranjan Jha":
+        raise ValueError("Unexpected academic homepage identity")
+    timelines = experience.all("ul", cls="timeline")
+    research_cards = research.all("article", cls="research-card")
+    awards_cards = awards.all("article", cls="award")
+    service_items = experience.one("ul", cls="plain-list").all("li")
+    talks = news.one("ul", cls="news-list").all("li")
+    if len(timelines) != 2 or not research_cards or not awards_cards or not service_items or not talks:
+        raise ValueError("Unexpected public CV section structure; preserving previous deployment")
+
     fonts = Path("/usr/share/fonts/truetype/dejavu")
-    if all((fonts / name).exists() for name in ("DejaVuSans.ttf", "DejaVuSans-Bold.ttf")):
-        pdfmetrics.registerFont(TTFont("CV-Regular", str(fonts / "DejaVuSans.ttf")))
-        pdfmetrics.registerFont(TTFont("CV-Bold", str(fonts / "DejaVuSans-Bold.ttf")))
-        pdfmetrics.registerFontFamily("CV-Regular", normal="CV-Regular", bold="CV-Bold", italic="CV-Regular", boldItalic="CV-Bold")
+    font_files = {"CV-Regular": "DejaVuSans.ttf", "CV-Bold": "DejaVuSans-Bold.ttf", "CV-Italic": "DejaVuSans-Oblique.ttf", "CV-BoldItalic": "DejaVuSans-BoldOblique.ttf"}
+    if all((fonts / name).exists() for name in font_files.values()):
+        for font, filename in font_files.items():
+            pdfmetrics.registerFont(TTFont(font, str(fonts / filename)))
+        pdfmetrics.registerFontFamily("CV-Regular", normal="CV-Regular", bold="CV-Bold", italic="CV-Italic", boldItalic="CV-BoldItalic")
         regular, bold = "CV-Regular", "CV-Bold"
     else:
         regular, bold = "Helvetica", "Helvetica-Bold"
-    navy, teal, muted = colors.HexColor("#102C3D"), colors.HexColor("#087A78"), colors.HexColor("#526773")
-    title = ParagraphStyle("Name", fontName=bold, fontSize=23, leading=27, textColor=navy, spaceAfter=4)
-    sub = ParagraphStyle("Sub", fontName=regular, fontSize=10.4, leading=14, textColor=navy, spaceAfter=5)
-    head = ParagraphStyle("Section", fontName=bold, fontSize=12, leading=15, textColor=teal, spaceBefore=11, spaceAfter=5, keepWithNext=True)
-    body = ParagraphStyle("Body", fontName=regular, fontSize=9.5, leading=13, textColor=navy, spaceAfter=5, alignment=TA_LEFT)
-    small = ParagraphStyle("Small", fontName=regular, fontSize=8.4, leading=11.7, textColor=muted, spaceAfter=5)
-    pub = ParagraphStyle("Publication", parent=body, spaceAfter=7)
-    doc = SimpleDocTemplate(str(path), pagesize=A4, leftMargin=43, rightMargin=43, topMargin=41, bottomMargin=43,
-                            title="Anuranjan Jha - Academic CV", author="Anuranjan Jha", subject="Academic curriculum vitae", invariant=1)
-    story = [Paragraph("Anuranjan Jha", title), Paragraph("Academic CV | Ph.D. Research Scholar, IIT Mandi", sub),
-             Paragraph("Wireless Communications &amp; Statistical Signal Processing", sub),
-             Paragraph('InfoComm Lab, School of Computing and Electrical Engineering, Indian Institute of Technology Mandi, India', small),
-             Paragraph(f'<link href="{SITE}" color="#087A78">Academic website</link> &nbsp; | &nbsp; <link href="https://orcid.org/{ORCID}" color="#087A78">ORCID {ORCID}</link> &nbsp; | &nbsp; <link href="https://github.com/Anuranjan-Jha" color="#087A78">GitHub</link>', small),
-             HRFlowable(width="100%", thickness=.8, color=teal, spaceAfter=5)]
-    def section(name):
-        story.append(Paragraph(name, head))
-    def line(text, style=body):
-        story.append(Paragraph(text, style))
-    section("Research profile")
-    line("Doctoral research in statistical signal detection, mathematical modelling, performance analysis and optimization for energy-efficient wireless communication. Research interests include ambient backscatter communication, correlated RF source signals, multi-antenna systems, RIS/IRS and wireless networks.")
+    ink = colors.HexColor("#22272E")
+    blue = colors.HexColor("#17629B")
+    muted = colors.HexColor("#5C6873")
+    rule = colors.HexColor("#CAD8E4")
+    margin = 36
+    content_width = A4[0] - 2 * margin - 12
+    label_width = 101
+    doc = SimpleDocTemplate(str(path), pagesize=A4, leftMargin=margin, rightMargin=margin,
+                            topMargin=35, bottomMargin=43, title="Anuranjan Jha - Academic CV",
+                            author="Anuranjan Jha", subject="Academic curriculum vitae", invariant=1)
+    name = ParagraphStyle("CVName", fontName=regular, fontSize=29, leading=35, textColor=ink, spaceAfter=4)
+    subtitle = ParagraphStyle("CVSubtitle", fontName=regular, fontSize=11.4, leading=15.8, textColor=blue, spaceAfter=3)
+    contact = ParagraphStyle("CVContact", fontName=regular, fontSize=8.8, leading=13, alignment=TA_RIGHT, textColor=muted)
+    heading = ParagraphStyle("CVHeading", fontName=bold, fontSize=14, leading=18, textColor=blue, spaceBefore=11, spaceAfter=5, keepWithNext=True)
+    subhead = ParagraphStyle("CVSubheading", parent=heading, fontSize=10.5, leading=14, spaceBefore=7, spaceAfter=4)
+    body = ParagraphStyle("CVBody", fontName=regular, fontSize=10.2, leading=14.1, textColor=ink, spaceAfter=4)
+    label = ParagraphStyle("CVLabel", fontName=regular, fontSize=9.0, leading=12.5, textColor=blue, alignment=TA_RIGHT)
+    note = ParagraphStyle("CVNote", parent=body, fontSize=8.7, leading=12.0, textColor=muted)
+    paper = ParagraphStyle("CVPaper", parent=body, fontSize=9.8, leading=13.6)
+
+    def link(url, title):
+        return f'<link href="{escape(url, {chr(34): "&quot;"})}" color="#17629B">{escape(title)}</link>'
+
+    story = []
+    left = [Paragraph("Anuranjan <b>Jha</b>", name),
+            Paragraph(escape(home.one("p", cls="overline").text()), subtitle),
+            Paragraph(escape(home.one("p", cls="tagline").text()), subtitle)]
+    right = [Paragraph("InfoComm Lab, SCEE, IIT Mandi<br/>Himachal Pradesh, India", contact),
+             Paragraph(link("mailto:d20008@students.iitmandi.ac.in", "d20008@students.iitmandi.ac.in"), contact),
+             Paragraph(link(SITE, "Academic website") + " &nbsp; | &nbsp; " + link("https://github.com/Anuranjan-Jha", "GitHub"), contact),
+             Paragraph(link("https://scholar.google.com/citations?user=zMdhWm8AAAAJ", "Google Scholar") + " &nbsp; | &nbsp; " + link("https://www.linkedin.com/in/anuranjanjha/", "LinkedIn"), contact),
+             Paragraph(link("https://orcid.org/" + ORCID, "ORCID " + ORCID), contact)]
+    header = Table([[left, right]], colWidths=[content_width * .56, content_width * .44], hAlign="LEFT")
+    header.setStyle(TableStyle([("VALIGN", (0, 0), (-1, -1), "TOP"), ("LEFTPADDING", (0, 0), (-1, -1), 0), ("RIGHTPADDING", (0, 0), (-1, -1), 0), ("TOPPADDING", (0, 0), (-1, -1), 0), ("BOTTOMPADDING", (0, 0), (-1, -1), 4)]))
+    story.extend([header, HRFlowable(width="100%", thickness=1.2, color=blue, spaceAfter=7)])
+
+    def section(title):
+        story.append(Paragraph(title, heading))
+
+    def row(when, content, style=body):
+        entry = Table([[Paragraph(escape(when), label), Paragraph(content, style)]],
+                      colWidths=[label_width, content_width - label_width], hAlign="LEFT")
+        entry.setStyle(TableStyle([("VALIGN", (0, 0), (-1, -1), "TOP"),
+                                  ("LEFTPADDING", (0, 0), (0, 0), 0),
+                                  ("RIGHTPADDING", (0, 0), (0, 0), 8),
+                                  ("LEFTPADDING", (1, 0), (1, 0), 10),
+                                  ("RIGHTPADDING", (1, 0), (1, 0), 0),
+                                  ("TOPPADDING", (0, 0), (-1, -1), 1),
+                                  ("BOTTOMPADDING", (0, 0), (-1, -1), 4)]))
+        story.append(entry)
+
+    def item(node):
+        when = node.one("time").text()
+        text = "<b>" + escape(node.one("strong").text()) + "</b>"
+        detail = [escape(p.text()) for p in node.all("p") if p.text()]
+        if detail:
+            text += "<br/>" + "<br/>".join(detail)
+        row(when, text)
+
+    section("Research Profile")
+    row("", escape(home.one("p", cls="intro").text()))
     section("Education")
-    line("<b>Direct Ph.D. (ongoing)</b> | Indian Institute of Technology Mandi, India<br/>Advisor: Dr. Adarsh Patel; InfoComm Lab, School of Computing and Electrical Engineering.")
-    line("<b>B.E., Electronics and Communication Engineering (2016)</b> | Manipur Institute of Technology, Manipur University. Gold Medallist.")
-    section("Published journal and conference papers")
-    line(f"{len(records)} verified publications. Reverse chronological by publication year.", small)
-    for r in records:
-        authors = ", ".join("<b>" + escape(a) + "</b>" if a.casefold() == "anuranjan jha" else escape(a) for a in r["authors"])
-        text = authors + ". <b>" + escape(r["title"]) + "</b>. " + escape(r["venue"] or ("Journal article" if r["type"] == "journal-article" else "Conference paper")) + ", " + str(r["year"]) + ". " + f'<link href="{escape(doi_url(r["doi"]))}" color="#087A78">DOI: {escape(r["doi"])}</link>'
-        story.append(KeepTogether([Paragraph(text, pub)]))
-    section("Awards and recognition")
-    line("<b>2025</b> Sanchar Mitra Recognition, Department of Telecommunications, Government of India, Himachal Pradesh LSA.<br/><b>2024</b> Best Poster Award, Early Research Forum, IEEE ANTS; IEEE Communications Society Conference Travel Grant.<br/><b>2016</b> B.E. Gold Medal, Manipur University.")
-    section("Technical expertise and academic service")
-    line("Statistical detection theory, probability, linear algebra, optimization, MATLAB, Python, Monte Carlo simulation and LaTeX. Teaching assistant at IIT Mandi; detailed teaching and professional service are listed on the academic website.")
-    line(f'<link href="{SITE}reports/" color="#087A78">Technical report archive</link> (separate from the published-paper bibliography).', small)
-    line("Publication metadata: public ORCID and Crossref records, synchronized " + escape(month) + ". Technical reports, preprints and unpublished DOI drafts are excluded.", small)
+    for i, entry in enumerate(timelines[0].all("li")):
+        when = entry.one("time").text()
+        details = [escape(p.text()) for p in entry.all("p") if p.text()]
+        if i == 0:
+            affiliation = home.one("p", cls="affiliation").text()
+            advisor = affiliation.split("Advisor:", 1)
+            if len(advisor) == 2 and advisor[1].strip():
+                details.append("Advisor: " + escape(advisor[1].strip()))
+        row(when, "<b>" + escape(entry.one("strong").text()) + "</b>" + ("<br/>" + "<br/>".join(details) if details else ""))
+    section("Technical Expertise")
+    methods = research.one("div", cls="methods").all("span")
+    if not methods:
+        raise ValueError("Public research methods are missing")
+    row("Methods & tools", "; ".join(escape(m.text()) for m in methods) + ".")
+    section("Doctoral Research Experience")
+    for card in research_cards:
+        row("", "<b>" + escape(card.one("h3").text()) + "</b><br/>" + escape(card.one("p").text()))
+    section("Honors, Awards &amp; Recognition")
+    def award_year(card):
+        date = card.one("time").text()
+        match = re.search(r"\b(?:19|20)\d{2}\b", date)
+        return int(match.group()) if match else 0
+    for card in sorted(awards_cards, key=award_year, reverse=True):
+        row(card.one("time").text(), "<b>" + escape(card.one("h3").text()) + "</b><br/>" + escape(card.one("p").text()))
+
+    section("Research Publications")
+    seq = 0
+    for typ, group in (("journal-article", "Published Journal Papers"), ("proceedings-article", "Published Conference Papers")):
+        selected = [r for r in records if r["type"] == typ]
+        if not selected:
+            continue
+        story.append(Paragraph(group, subhead))
+        for r in selected:
+            seq += 1
+            names = ", ".join("<b>" + escape(a) + "</b>" if a.casefold() == "anuranjan jha" else escape(a) for a in r["authors"])
+            venue = escape(r["venue"] or group)
+            citation = names + '. “' + escape(r["title"]) + ',” <i>' + venue + '</i>, ' + str(r["year"]) + ". " + link(doi_url(r["doi"]), "doi: " + r["doi"])
+            row(f"[{seq}]", citation, paper)
+    if seq != len(records):
+        raise ValueError("CV publication count mismatch")
+    row("", link(SITE + "reports/", "Public technical report archive") + " (separate from peer-reviewed publications).", note)
+
+    section("Professional Service")
+    row("Peer reviewer", "; ".join(escape(s.text()) for s in service_items) + ".")
+    section("Teaching Experience")
+    story.append(Paragraph("Teaching assistant, IIT Mandi", subhead))
+    for entry in timelines[1].all("li"):
+        item(entry)
+    section("Selected Academic Activities")
+    for entry in talks:
+        item(entry)
+    row("Sources", "Publication metadata: public ORCID and Crossref records (" + escape(month) + "). Profile sections: " + link(SITE, "public academic homepage") + ". Unpublished manuscripts, reserved DOI drafts and private contact details are excluded.", note)
+
     def footer(canvas, document):
         canvas.saveState()
         w, _ = A4
-        canvas.setStrokeColor(colors.HexColor("#DCE6E7")); canvas.line(43, 31, w-43, 31)
-        canvas.setFont(regular, 8); canvas.setFillColor(muted)
-        canvas.drawString(43, 19, "Anuranjan Jha | Academic CV")
-        canvas.drawRightString(w-43, 19, "Page " + str(document.page))
+        canvas.setStrokeColor(rule)
+        canvas.line(margin, 30, w - margin, 30)
+        canvas.setFont(regular, 8)
+        canvas.setFillColor(muted)
+        canvas.drawString(margin, 17, "Anuranjan Jha | Academic CV")
+        canvas.drawRightString(w - margin, 17, "Page " + str(document.page))
         canvas.restoreState()
+
     doc.build(story, onFirstPage=footer, onLaterPages=footer)
 
 
