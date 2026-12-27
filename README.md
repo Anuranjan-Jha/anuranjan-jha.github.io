@@ -2,27 +2,26 @@
 
 Live website: [anuranjan-jha.github.io](https://anuranjan-jha.github.io/)
 
-This GitHub Pages repository hosts a responsive academic portfolio. The homepage is rendered from `index.html` on the `main` branch.
+## Automatic publication updates
 
-## Maintain the website
+No manual publication edits on GitHub are required for DOI-linked journal and conference articles discoverable through [ORCID (0009-0007-7657-2389)](https://orcid.org/0009-0007-7657-2389) and [Crossref](https://api.crossref.org/works?filter=orcid:0009-0007-7657-2389).
 
-### Add or revise a technical report
+- The GitHub Actions workflow runs daily at 07:47 IST (02:17 UTC), on a push to main, or manually via [Actions](https://github.com/Anuranjan-Jha/anuranjan-jha.github.io/actions).
+- It looks up the exact ORCID in Crossref, retrieves public ORCID works and enriches DOI records with Crossref metadata, checks authorship and publication type, and deduplicates by DOI.
+- The generated publications.json is committed automatically and deployed with the academic homepage. Existing verified papers and report links are retained. Cached records remain available even during temporary API outages.
+- Include your ORCID iD when submitting each manuscript and grant Crossref permission to auto-update your ORCID record when prompted. Papers lacking both the ORCID association and a public DOI-linked ORCID entry cannot be discovered reliably; indexing may take time.
+- The feed uses anonymous public ORCID access; an optional GitHub Actions secret ORCID_READ_TOKEN can supply a registered read-public token if anonymous access becomes unavailable. Never store tokens in source files.
+- A DOI-based workflow imports published journal articles and conference papers, not technical reports, preprints, draft Zenodo records or reserved DOIs. No registration or publication of new DOIs is performed.
+
+## Add or revise a technical report
 
 1. Open the [reports repository](https://github.com/Anuranjan-Jha/reports).
-2. Upload the PDF in the next unused numbered report folder (e.g., `tr-004`). Edit its README with the full title, authors and DOI status.
-3. Commit to `main`. The report workflow rebuilds and deploys the catalogue.
-4. The homepage fetches the live report catalogue on each visit. No separate homepage edit is needed. Renaming a PDF updates the catalogue link, but previously shared file URLs can break. Keep filenames fixed for revisions.
+2. Upload the PDF in the next unused numbered report folder (e.g., tr-004). Edit its README with the full title, authors and DOI status.
+3. Commit to main. The report workflow rebuilds and deploys the catalogue.
+4. The homepage fetches the live report catalogue on each visit. No separate homepage edit is needed. Keep filenames fixed for revisions so previously shared file URLs continue working.
 
-### Add a peer-reviewed paper
+## Deployment and maintenance
 
-Edit the [GitHub profile README](https://github.com/Anuranjan-Jha/Anuranjan-Jha/blob/main/README.md) and append a verified DOI-linked publication row in the existing publication table using the same format:
-
-`| YEAR | Venue | [Full title](https://doi.org/10.xxxx/identifier)<br>**Anuranjan Jha**, Coauthor |`
-
-The homepage reads that public bibliography and adds new DOI-linked entries on each visit, deduplicating by DOI. The four verified papers already in the homepage are available even without JavaScript; updates to those four static entries, research details, experience, awards or contact information can be made directly in `index.html`.
-
-### Deployment
-
-GitHub Pages deploys the user website from the root of `main`. The `reports` project has its own separate deployment and retains the same report URLs. Do not publish reserved or draft DOIs unless the relevant authors and rights holders authorize publication.
+GitHub Pages is deployed using .github/workflows/publications-and-pages.yml. The separate [report archive](https://anuranjan-jha.github.io/reports/) retains its own workflow and URLs. Research details, experience, awards and contact information are maintained in index.html. If scheduled workflows are disabled by GitHub inactivity rules, re-enable the workflow from the Actions tab.
 
 The original [Google Sites academic page](https://sites.google.com/view/anuranjan-jha/) remains accessible.
