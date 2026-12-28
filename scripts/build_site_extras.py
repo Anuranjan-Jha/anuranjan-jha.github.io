@@ -286,9 +286,10 @@ def catalogue_reports():
         paper_match = re.search(r"Associated paper date:\s*(\d{4}-\d{2}-\d{2})", cells[2]["text"])
         paper_date = paper_match.group(1) if paper_match and valid_date(paper_match.group(1)) else ""
         reports.append({"id": rid, "title": title, "authors": authors, "pdfs": sorted(set(pdfs)), "date": date, "paper_date": paper_date,
+                        "doi_status": cells[3]["text"] or "Not yet registered",
                         "path": "technical-reports/" + rid.lower() + "/"})
-    # Never replace the known live catalogue with an empty or partial response.
-    if not {"TR-001", "TR-002", "TR-003"}.issubset(seen):
+    # Preserve the cleared conference reports; withheld reports are absent by design.
+    if not {"TR-002", "TR-003"}.issubset(seen):
         raise ValueError("Existing public report entries were not returned; preserving previous deployment")
     return sorted(reports, key=lambda r: (r["date"], int(r["id"][3:])), reverse=True)
 
@@ -462,8 +463,38 @@ def static_publications(html, records):
     return html[:start] + "\n      " + "\n      ".join(cards) + html[start:]
 
 
+def static_reports(html, reports):
+    """Build the no-JavaScript report catalogue from the same cleared public records."""
+    opening = '<div class="report-list" id="report-list">'
+    closing = '</div><p class="report-note"'
+    if html.count(opening) != 1 or html.count(closing) != 1:
+        raise ValueError("Unexpected static report container")
+    start = html.index(opening) + len(opening)
+    end = html.index(closing, start)
+    cards = []
+    for r in reports:
+        links = "".join(anchor(pdf, unquote(urlsplit(pdf).path.rsplit("/", 1)[-1]) + " ↗") for pdf in r["pdfs"])
+        links += anchor(PUBLIC_PROFILE + "/reports/tree/main/" + r["id"].lower(), "Report details ↗")
+        status = "Concept DOI: " + r["doi_status"]
+        if r["paper_date"]:
+            status += " · Associated paper date: " + r["paper_date"]
+        if r["date"]:
+            status += " · First archived: " + r["date"]
+        cards.append('<article class="report-card"><div class="report-id">' + h(r["id"])
+                     + '</div><div><h3>' + h(r["title"]) + '</h3><p class="authors">'
+                     + h(r["authors"]) + '</p><div class="item-links">' + links
+                     + '</div><p class="doi-status">' + h(status) + '</p></div></article>')
+    return html[:start] + "\n      " + "\n      ".join(cards) + "\n    " + html[end:]
+
+
 def discovery_pages(records, html):
     reports = catalogue_reports()
+    html = static_reports(html, reports)
+    # Remove obsolete generated report detail pages from the build output only.
+    allowed = {r["id"].lower() for r in reports}
+    for page in (OUT / "technical-reports").glob("tr-*/index.html"):
+        if re.fullmatch(r"tr-\d{3,}", page.parent.name) and page.parent.name not in allowed:
+            page.unlink()
     citations = bibliography(records)["citations"]
     paths = ["", "publications/", "technical-reports/"]
     pub_list, rep_list = [], []
@@ -600,7 +631,7 @@ def indexnow_notifications():
             if (previous.get("host") != INDEXNOW_HOST or previous.get("version") != 1
                     or not isinstance(previous.get("notified"), list)):
                 raise ValueError("Invalid IndexNow notification ledger")
-            notified = {u for u in previous["notified"] if indexnow_public_url(u)}
+            notified = {u for u in previous["notified"] if indexnow_public_url(u) and u in current}
         except HTTPError as exc:
             if exc.code != 404:
                 raise
