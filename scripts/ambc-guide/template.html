@@ -1,0 +1,284 @@
+<!doctype html>
+<html lang="en" data-theme="light"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="canonical" href="https://anuranjan-jha.github.io/research-explainers/ambc-detection-guide/">
+<meta property="og:title" content="Ambient Backscatter Communication: Detection Theory | Anuranjan Jha">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://anuranjan-jha.github.io/research-explainers/ambc-detection-guide/">
+<meta name="description" content="IEEE-style educational guide to the conditional Neyman–Pearson detector, false-alarm and detection probabilities, and correlated ambient RF source signals.">
+<title>Ambient Backscatter Communication: Detection Theory | Anuranjan Jha</title>
+<style>
+:root{color-scheme:light;--bg:#faf9f6;--surface:#fff;--ink:#243447;--heading:#102c3d;--muted:#506275;--link:#07666f;--accent:#087f86;--line:#dbe4e8;--tint:#eaf4f3;--editor:#f3f7f6;--editor-head:#e8f0ef;--comment:#536d70;--note-bg:#fcfcfa;--soft-shadow:0 8px 25px #142c3b08;--yellow:#f9e38e;--yellow-ink:#433a0c;--green:#b9eed3;--green-ink:#174735;--blue:#d1e9ff;--blue-ink:#183d60;--focus:#087f86;--serif:Georgia,'Times New Roman',serif;--mono:'JetBrains Mono','Fira Code',ui-monospace,SFMono-Regular,Consolas,'Liberation Mono',monospace}
+:root[data-theme=dark]{color-scheme:dark;--bg:#0f172a;--surface:#1e293b;--ink:#e2e8f0;--heading:#f1f5f9;--muted:#b2c1d4;--link:#5eead4;--accent:#5eead4;--line:#34445b;--tint:#162637;--editor:#142234;--editor-head:#1f3042;--comment:#b7c9c8;--note-bg:#172333;--soft-shadow:0 8px 25px #0003;--yellow:#665322;--yellow-ink:#fff1b1;--green:#245744;--green-ink:#dafce8;--blue:#264a6a;--blue-ink:#e4f2ff;--focus:#e4be73}
+*{box-sizing:border-box}html{scroll-behavior:smooth;scroll-padding-top:95px}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.68 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}button,input,textarea{font:inherit}button{cursor:pointer}button:disabled{cursor:not-allowed;opacity:.55}a{color:var(--link);text-underline-offset:3px}button:focus-visible,a:focus-visible,textarea:focus-visible,[tabindex]:focus-visible{outline:3px solid var(--focus);outline-offset:3px}button,.button{border:1px solid var(--line);border-radius:6px;background:var(--surface);color:var(--link);font-weight:650;font-size:.82rem;padding:8px 11px;line-height:1.3;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:6px}.button:hover,button:hover{border-color:var(--accent)}[hidden]{display:none!important}
+.skip{position:absolute;top:5px;left:-1000px;padding:8px 12px;background:var(--surface);z-index:100}.skip:focus{left:12px}
+.site-header{position:sticky;top:0;background:var(--surface);border-bottom:1px solid var(--line);z-index:20}.header-inner{max-width:1320px;margin:auto;display:flex;align-items:center;justify-content:space-between;gap:16px;padding:12px 30px;min-height:64px}.site-brand{font:700 1.13rem var(--serif);color:var(--heading);text-decoration:none;white-space:nowrap}.brand-dot{display:inline-block;width:8px;height:8px;background:var(--accent);border-radius:50%;margin-right:10px;vertical-align:2px}.header-right{display:flex;align-items:center;gap:10px}.header-guide{font-size:.83rem;color:var(--muted);font-weight:650;margin-right:5px}.progress-track{height:3px;background:var(--line)}.progress-bar{height:100%;width:0;background:var(--accent);transition:width 120ms linear}
+.layout{display:grid;grid-template-columns:minmax(0,2.3fr) minmax(280px,1fr);gap:38px;max-width:1320px;margin:0 auto;padding:34px 30px 72px;align-items:start}.main{min-width:0}.breadcrumbs{margin:0 0 15px;font-size:.81rem;color:var(--muted);display:flex;flex-wrap:wrap;gap:7px;align-items:center}.breadcrumbs a{font-weight:600;text-decoration:none}.guide-tag{color:var(--link);font-weight:750;font-size:.72rem;letter-spacing:.12em;text-transform:uppercase;margin:0 0 8px;display:flex;align-items:center;gap:8px}.guide-tag:before{content:"";display:block;width:24px;height:2px;background:var(--accent)}
+h1,h2,h3{color:var(--heading);font-family:var(--serif);font-weight:500;line-height:1.23}h1{font-size:clamp(2.1rem,3.3vw,3rem);letter-spacing:-.026em;margin:0 0 12px}h2{font-size:clamp(1.55rem,2.3vw,1.95rem);margin:0 0 10px}h3{font-size:1.22rem;margin:0 0 8px}.intro{font-size:1.03rem;max-width:79ch;line-height:1.65;margin:0 0 17px;color:var(--muted)}
+.assumptions{background:var(--tint);border:1px solid var(--line);border-left:3px solid var(--accent);border-radius:5px;padding:10px 13px;margin:13px 0 19px;display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 10px;font-size:.82rem}.assumptions strong{color:var(--heading)}.assumptions span{color:var(--muted)}
+.step-nav{display:flex;gap:6px;flex-wrap:wrap;margin:4px 0 26px;padding:0;list-style:none}.step-nav a{display:inline-flex;border:1px solid var(--line);background:var(--surface);border-radius:5px;text-decoration:none;padding:5px 9px;font-size:.76rem;color:var(--muted);font-weight:650}.step-nav a[aria-current=step]{color:var(--link);border-color:var(--accent);background:var(--tint)}.step-nav a:hover{color:var(--link)}
+.step{border-top:1px solid var(--line);padding:27px 0 35px;scroll-margin-top:85px}.step-kicker{display:flex;align-items:center;gap:9px;margin:0 0 9px;font:700 .77rem/1.35 var(--mono);color:var(--link);letter-spacing:.06em}.step-kicker:after{content:" // ";letter-spacing:normal;color:var(--muted)}.step-line{height:1px;width:32px;background:var(--accent)}.step-intro{margin:0 0 17px;max-width:80ch}
+.equation-card{border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--editor);box-shadow:var(--soft-shadow);margin:14px 0 14px;min-width:0}.card-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--editor-head);border-bottom:1px solid var(--line);padding:8px 12px;font:650 .72rem/1.4 var(--mono);letter-spacing:.02em;color:var(--muted)}.file-icon{font-size:.94rem;color:var(--link);margin-right:7px}.copy-latex{flex-shrink:0;font:650 .75rem/1.3 var(--mono);padding:6px 8px}.math-display{padding:18px 16px;overflow-x:auto;overscroll-behavior-x:contain;text-align:center;max-width:100%;color:var(--heading);font-size:1.07rem}.math-display math{font-size:1.1em;min-width:max-content;margin:0 auto;display:block;direction:ltr}.math-display math[display=block]{display:block}.math-inline{display:inline-block;vertical-align:middle}.math-inline math{font-size:1em}
+.breakdown{padding:12px 14px 14px;border-top:1px solid var(--line)}.breakdown-title{font:700 .7rem/1.4 var(--mono);color:var(--link);letter-spacing:.07em;text-transform:uppercase;margin:0 0 7px}.breakdown ul{padding:0;margin:0;list-style:none}.breakdown li{font:.79rem/1.62 var(--mono);color:var(--comment);padding:3px 0;overflow-wrap:anywhere;scroll-margin-top:100px}.breakdown li+li{border-top:1px solid color-mix(in srgb,var(--line) 54%,transparent)}.breakdown code{font-weight:700;color:var(--heading);font-family:var(--mono)}.comment-slash{color:var(--link);font-weight:700;margin-right:4px}
+.insight{padding:12px 14px;border-left:3px solid var(--accent);background:var(--tint);border-radius:0 5px 5px 0;margin:16px 0 0;font-size:.91rem}.insight p{margin:0;color:var(--ink)}.insight strong{color:var(--heading)}
+.proof{border:1px solid var(--line);background:var(--surface);border-radius:7px;margin:14px 0}.proof summary{cursor:pointer;padding:12px 14px;font:.79rem/1.4 var(--mono);font-weight:650;color:var(--link);display:flex;align-items:center;gap:8px;list-style:none}.proof summary::-webkit-details-marker{display:none}.plus{width:18px;height:18px;display:inline-flex;justify-content:center;align-items:center;border:1px solid var(--line);border-radius:3px}.plus:before{content:"+"}.proof[open] .plus:before{content:"−"}.proof[open] summary{border-bottom:1px solid var(--line)}.proof-body{padding:12px 16px 14px;color:var(--ink);font-size:.93rem}.proof-body p{margin:10px 0}.proof-body .math-display{border:1px solid var(--line);background:var(--editor);border-radius:6px;margin:14px 0}
+.threshold,.worked-example{border:1px solid var(--line);background:var(--surface);border-radius:8px;padding:16px 18px;margin:18px 0 0}.threshold p,.worked-example p{margin:0 0 8px;font-size:.94rem}.threshold .math-display{padding:6px 0}.example-label{font:700 .7rem var(--mono);color:var(--link);letter-spacing:.08em}.worked-example h3{margin-top:7px}.example-values{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:13px}.example-values div{border:1px solid var(--line);border-radius:6px;background:var(--tint);padding:10px 12px}.example-values span{display:block;font-size:.75rem;color:var(--muted);font-weight:700}.example-values strong{font:700 1.1rem var(--mono);color:var(--heading);font-variant-numeric:tabular-nums}.related{font-size:.89rem}
+.notes-panel{position:sticky;top:89px;align-self:start;border:1px solid var(--line);border-radius:10px;background:var(--surface);box-shadow:var(--soft-shadow);display:flex;flex-direction:column;max-height:calc(100dvh - 111px);min-width:0;overflow:hidden}.notes-header{padding:18px 16px 14px;border-bottom:1px solid var(--line)}.notes-heading-row{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:5px}.notes-header h2{font-size:1.3rem;margin:0;line-height:1.3}.count{font:.72rem var(--mono);font-weight:700;color:var(--link);background:var(--tint);padding:4px 7px;border-radius:4px}.notes-subtitle{font-size:.79rem;color:var(--muted);margin:4px 0 12px;line-height:1.5}.notes-actions{display:flex;flex-wrap:wrap;gap:7px}.notes-actions button{font-size:.76rem}.primary{color:white;background:#076b73;border-color:#076b73}:root[data-theme=dark] .primary{background:#5eead4;color:#0f172a;border-color:#5eead4}.notes-body{padding:13px 15px;overflow:auto;min-height:76px;overscroll-behavior:contain;scrollbar-width:thin}.empty-notes{padding:17px 10px 22px;text-align:center}.empty-icon{display:inline-flex;justify-content:center;align-items:center;color:var(--link);background:var(--tint);border:1px solid var(--line);border-radius:8px;width:39px;height:39px;margin-bottom:12px}.empty-notes strong{display:block;font-size:.92rem;color:var(--heading)}.empty-notes p{font-size:.81rem;color:var(--muted);line-height:1.55;margin:5px 0 0}.notes-list{display:grid;gap:10px}.note-item{border:1px solid var(--line);background:var(--note-bg);border-radius:7px;padding:11px;min-width:0}.note-item.active{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}.note-top{display:flex;justify-content:space-between;gap:6px;align-items:center;margin:0 0 8px}.note-meta{font:650 .69rem/1.4 var(--mono);color:var(--muted)}.note-color{width:9px;height:9px;display:inline-block;vertical-align:0;border-radius:50%;border:1px solid #0001;margin-right:5px;background:var(--blue)}.note-color.yellow{background:var(--yellow)}.note-color.green{background:var(--green)}.note-delete{background:transparent;border:0;min-width:30px;color:var(--muted);padding:4px;font-size:1rem}.note-quote{font-size:.84rem;line-height:1.5;margin:0 0 9px;padding:7px 8px;border-left:3px solid var(--accent);background:var(--tint);overflow-wrap:anywhere}.note-item textarea{width:100%;min-height:66px;resize:vertical;padding:8px 9px;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:5px;font-size:.83rem;line-height:1.5}.note-item textarea::placeholder{color:var(--muted)}.note-footer{display:flex;justify-content:space-between;align-items:center;gap:5px;margin-top:7px}.jump-note{border:0;padding:3px 0;background:transparent;color:var(--link);font-size:.73rem;text-decoration:underline}.note-date{font-size:.68rem;color:var(--muted)}.note-footer-info{font-size:.74rem;padding:11px 15px;color:var(--muted);line-height:1.45;border-top:1px solid var(--line);background:var(--editor)}.note-footer-info span{color:var(--link);font-weight:700}.storage-error{color:#9f1239}:root[data-theme=dark] .storage-error{color:#fda4af}
+mark[data-annotation]{border-radius:2px;padding:1px 0;background:var(--blue);color:var(--blue-ink);cursor:pointer}mark[data-color=yellow]{background:var(--yellow);color:var(--yellow-ink)}mark[data-color=green]{background:var(--green);color:var(--green-ink)}mark[data-annotation]:hover{text-decoration:underline;text-decoration-style:dotted}
+.selection-menu{position:fixed;z-index:50;display:flex;flex-wrap:wrap;align-items:center;gap:4px;background:var(--surface);border:1px solid var(--line);box-shadow:0 8px 25px #112d3d30;border-radius:8px;padding:6px;max-width:calc(100vw - 16px)}.selection-menu button{font-size:.75rem;padding:7px 8px;line-height:1.2}.selection-menu button[data-action=yellow]{background:var(--yellow);color:var(--yellow-ink)}.selection-menu button[data-action=green]{background:var(--green);color:var(--green-ink)}.selection-menu button[data-action=note]{background:var(--tint);color:var(--link)}.tooltip-close{font-size:.83rem!important;border:0}.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);z-index:60;background:var(--heading);color:var(--surface);padding:9px 15px;border-radius:6px;box-shadow:var(--soft-shadow);font:.83rem/1.5 system-ui,sans-serif;max-width:90vw;text-align:center}.guide-footer{padding-top:19px;border-top:1px solid var(--line);font-size:.82rem;color:var(--muted)}.guide-footer p{margin:0 0 7px}
+@media(min-width:1100px){.layout{grid-template-columns:minmax(0,2.33fr) minmax(300px,1fr)}}
+@media(max-width:950px){.layout{gap:24px;padding-inline:20px;grid-template-columns:minmax(0,1.7fr) minmax(250px,1fr)}.header-inner{padding-inline:20px}.card-bar{font-size:.66rem}.header-guide{display:none}}
+@media(max-width:760px){html{scroll-padding-top:74px}.header-inner{min-height:61px;gap:8px;padding:8px 13px}.site-brand{font-size:1rem;white-space:normal}.brand-dot{width:7px;height:7px;margin-right:6px}.header-right{gap:5px}.header-right button{font-size:.73rem;padding:8px 7px;min-height:40px}.layout{display:flex;flex-direction:column;gap:26px;padding:23px 13px 38px}.main,.notes-panel{width:100%;min-width:0}.notes-panel{position:static;max-height:none}.notes-body{max-height:none}.step{padding:22px 0 25px;scroll-margin-top:78px}.breadcrumbs{font-size:.76rem;margin-bottom:12px}h1{font-size:2.15rem}.intro{font-size:.94rem}.assumptions{font-size:.78rem}.step-nav a{min-height:33px;align-items:center}.math-display{font-size:.9rem;padding:14px 10px}.card-bar{padding:7px 8px;font-size:.67rem}.copy-latex{font-size:.68rem;min-height:40px;padding:5px 7px}.breakdown{padding:10px}.breakdown li{font-size:.75rem}.note-item textarea{font-size:16px}.example-values{gap:5px}.example-values div{padding:8px 9px}.example-values strong{font-size:.94rem}.worked-example,.threshold{padding:13px}.selection-menu button{min-height:40px;padding:7px}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.progress-bar{transition:none}}
+@media print{.site-header,.notes-panel,.copy-latex,.selection-menu,.step-nav,.toast,.skip{display:none!important}.layout{display:block;padding:0;margin:0;max-width:none}body{color:#111;background:white}.step{break-inside:avoid}.proof[open]{break-inside:avoid}}
+
+.walkthrough-controls{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.mode-choice{display:inline-flex;border:1px solid var(--line);border-radius:7px;background:var(--surface);padding:2px;gap:2px}
+.mode-choice button{border:0;border-radius:4px;background:transparent;color:var(--muted);font-size:.74rem;white-space:nowrap;padding:6px 8px}
+.mode-choice button[aria-pressed=true]{background:var(--tint);color:var(--link);box-shadow:inset 0 0 0 1px var(--line)}
+.pace-choice{display:inline-flex;gap:5px;align-items:center;color:var(--muted);font-size:.75rem;font-weight:650}
+.pace-choice select{background:var(--surface);border:1px solid var(--line);border-radius:5px;color:var(--ink);font:600 .73rem system-ui,sans-serif;max-width:105px;padding:7px 5px}
+#walkthrough-pause{min-width:75px;white-space:nowrap;padding:7px 8px}
+.walkthrough-status{font-size:.79rem;color:var(--muted);margin:0 0 13px;min-height:1.35rem}
+.begin-step,.continue-step{margin-top:12px;min-height:42px;font-weight:700}.continue-step{background:#076b73;color:#fff;border-color:#076b73}
+:root[data-theme=dark] .continue-step{background:#5eead4;color:#0f172a;border-color:#5eead4}
+:root[data-walkthrough=live] .live-unstarted .equation-card,:root[data-walkthrough=live] .live-unstarted>details,:root[data-walkthrough=live] .live-unstarted>.insight,:root[data-walkthrough=live] .live-unstarted>.threshold,:root[data-walkthrough=live] .live-unstarted>.worked-example,:root[data-walkthrough=live] .live-unstarted>.related{display:none}
+:root[data-walkthrough=live] .live-running>details,:root[data-walkthrough=live] .live-running>.insight,:root[data-walkthrough=live] .live-running>.threshold,:root[data-walkthrough=live] .live-running>.worked-example,:root[data-walkthrough=live] .live-running>.related{display:none}
+:root[data-walkthrough=live] .equation-entering .math-display{animation:equation-glide .32s ease-out both}
+@keyframes equation-glide{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+.breakdown li.live-pending{visibility:hidden}.breakdown li.live-typing{position:relative;color:transparent;user-select:none;pointer-events:none}
+.breakdown li.live-typing>*{opacity:0}
+.breakdown li.live-typing::after{content:attr(data-live-text);display:block;position:absolute;inset:3px 0;color:var(--comment);font-family:var(--mono);font-size:inherit;line-height:inherit;white-space:pre-wrap;overflow-wrap:anywhere;pointer-events:none}
+@media(max-width:1100px){.header-inner{flex-wrap:wrap}.header-right{flex:1 1 auto;justify-content:flex-end}.walkthrough-controls{gap:5px}.pace-choice label{display:none}}
+@media(max-width:760px){.header-inner{flex-wrap:wrap;gap:7px}.header-right{flex:0 0 auto;display:contents}.site-brand{flex:1}.header-right #notes-shortcut,.header-right #theme-toggle{order:1}.walkthrough-controls{order:2;flex:0 0 100%;justify-content:flex-start;gap:5px}.mode-choice{flex:1;justify-content:space-evenly}.mode-choice button{font-size:.69rem;padding:6px 5px;min-height:36px;white-space:normal}.pace-choice select{font-size:.68rem;padding:6px 2px;max-width:78px;min-height:37px}#walkthrough-pause{font-size:.69rem;min-width:61px;padding:6px 4px;min-height:37px}.walkthrough-status{font-size:.75rem}.step{scroll-margin-top:126px}html{scroll-padding-top:112px}}
+@media(prefers-reduced-motion:reduce){.equation-entering .math-display{animation:none!important}}
+@media print{.walkthrough-controls,.walkthrough-status,.begin-step,.continue-step{display:none!important}:root[data-walkthrough=live] .live-unstarted .equation-card,:root[data-walkthrough=live] .live-unstarted>details,:root[data-walkthrough=live] .live-unstarted>.insight,:root[data-walkthrough=live] .live-running>details,:root[data-walkthrough=live] .live-running>.insight{display:revert!important}.breakdown li.live-pending{visibility:visible}.breakdown li.live-typing{color:var(--comment)}.breakdown li.live-typing>*{opacity:1}.breakdown li.live-typing::after{display:none}}
+
+/* Mathematical content is native MathML. The optional animation changes only presentation. */
+.step-kicker:after{content:none}.step-intro p{margin-top:0}.step h2{font-family:var(--serif)}
+.breakdown li{font: .94rem/1.68 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:var(--ink);padding:6px 0;overflow-wrap:normal}
+.breakdown-title,.comment-slash{font-family:var(--mono)}.math-inline{vertical-align:baseline;white-space:nowrap}.math-inline math{font-size:1.06em}
+.numbered-equation{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px;padding-right:12px;min-width:0}
+.equation-number{font:1rem/1.3 var(--serif);color:var(--muted)}.supporting-equation{background:var(--editor);border:1px solid var(--line);border-radius:6px;margin:12px 0;min-width:0}
+.supporting-equation .math-display{border:0!important;margin:0!important}.supporting-copy{text-align:right;padding:0 10px 8px}.insight h3{margin:0 0 7px;font:.98rem/1.4 var(--serif);font-weight:700}
+.insight p+p{margin-top:8px}.math-fallback{font-size:.82em;color:var(--muted)}.line-original{display:block}.breakdown li.live-typing{color:var(--ink);position:relative;user-select:none;pointer-events:none}
+.breakdown li.live-typing>.line-original{visibility:hidden;opacity:1}.breakdown li.live-typing>.live-overlay{position:absolute;inset:6px 0;opacity:1;visibility:visible;color:var(--ink);pointer-events:none;white-space:normal}
+.breakdown li.live-typing::after{content:none}.live-cursor{color:var(--accent);animation:cursor-blink .8s step-end infinite;font-family:var(--mono)}@keyframes cursor-blink{50%{opacity:0}}
+.site-header .header-inner{min-height:64px}.notes-panel{top:calc(var(--guide-header-height,64px) + 18px);max-height:calc(100dvh - var(--guide-header-height,64px) - 36px)}.step{scroll-margin-top:calc(var(--guide-header-height,64px) + 18px)}
+@media(max-width:760px){.notes-panel{position:static;max-height:none}.breakdown li{font-size:.87rem}.numbered-equation{padding-right:7px;gap:4px}.equation-number{font-size:.82rem}.math-display{padding:13px 7px}.site-header .header-inner{flex-wrap:wrap}.header-right button{min-height:40px}}
+@media(prefers-reduced-motion:reduce){.live-cursor{animation:none}}@media print{.breakdown li.live-typing>.line-original{visibility:visible}.live-overlay{display:none!important}.supporting-copy{display:none}.numbered-equation{break-inside:avoid}.notes-panel{display:none!important}}
+
+</style>
+<script>(()=>{try{const saved=localStorage.getItem('academic-theme');document.documentElement.dataset.theme=saved==='dark'||saved==='light'?saved:(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light')}catch(_){document.documentElement.dataset.theme='light'}})();</script>
+</head>
+<body>
+<a class="skip" href="#guide">Skip to derivation</a>
+<header class="site-header"><div class="header-inner"><a class="site-brand" href="https://anuranjan-jha.github.io/"><span class="brand-dot"></span>Anuranjan Jha</a><div class="header-right"><div class="walkthrough-controls" role="group" aria-label="Walkthrough presentation controls"><div class="mode-choice" role="group" aria-label="Reading mode"><button id="live-mode" type="button" aria-pressed="false" title="Reveal sections progressively">▶ Live walkthrough</button><button id="instant-mode" type="button" aria-pressed="true" title="Reveal all sections instantly">Instant view</button></div><div class="pace-choice"><label for="walkthrough-pace">Pace</label><select id="walkthrough-pace" aria-label="Walkthrough speed"><option value="slow">0.5× Slow</option><option value="normal" selected>1× Normal</option><option value="fast">2× Fast</option></select></div><button id="walkthrough-pause" type="button" aria-label="Pause walkthrough">Ⅱ Pause</button></div><button id="notes-shortcut" type="button">Notes <span id="header-count">0</span></button><button id="theme-toggle" aria-label="Switch to dark mode" type="button">Dark mode</button></div></div><div class="progress-track" role="progressbar" aria-label="Reading progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div class="progress-bar" id="progress-bar"></div></div></header>
+<div class="layout">
+<main id="guide" class="main">
+<nav class="breadcrumbs" aria-label="Breadcrumb"><a href="https://anuranjan-jha.github.io/">Academic home</a><span aria-hidden="true">/</span><span><a href="/research-explainers/">Research explainers</a></span><span aria-hidden="true">/</span><span>AmBC detection</span></nav>
+<div class="walkthrough-status" id="walkthrough-status" role="status" aria-live="polite">Instant view is available by default. Select Live walkthrough for guided reading.</div><div class="guide-tag">Detection theory · Reading guide</div>
+<h1 id="guide-title" data-annotatable>Ambient Backscatter Communication: Detection Theory</h1>
+<p class="intro" id="guide-intro" data-annotatable>From the received signal model to exact conditional probabilities of false alarm and detection, with a covariance-aware extension for correlated RF sources.</p>
+<div class="assumptions"><strong>Baseline assumptions</strong><span id="guide-assumptions" data-annotatable>Single antenna · known block channels · i.i.d. proper Gaussian source and noise</span></div>
+<nav aria-label="Derivation sections"><ul class="step-nav"><!-- STEP_NAV --></ul></nav>
+<!-- CONTENT -->
+<footer class="guide-footer"><p><strong>Scope:</strong> An educational derivation conditioned on deterministic block channels. The independent-sample Gamma expressions are exact under the stated assumptions and do not represent fading-averaged results. The correlated-source extension does not assert that the independent-sample distribution remains valid.</p><p><strong>Related published research:</strong> Anuranjan Jha, Vidhi Desai, and Adarsh Patel, “Optimal Detector with Correlated RF Source Signal in Ambient Backscatter Communication Systems,” EuCNC/6G Summit, 2025. <a href="/publications/p-6a92aa65f3482ce0557e/">Publication details</a> · <a href="/research-explainers/eucnc-2025/">Optional numerical explainer</a>.</p><p><a href="https://anuranjan-jha.github.io/#publications">Publications</a> · <a href="https://anuranjan-jha.github.io/#contact">Contact</a> · Anuranjan Jha · IIT Mandi</p></footer>
+</main>
+<aside class="notes-panel" id="margin-notes" tabindex="-1" aria-label="Margin notes and highlights">
+<div class="notes-header"><div class="notes-heading-row"><h2>Margin notes &amp; highlights</h2><span id="note-count" class="count" aria-live="polite">0 saved</span></div><p class="notes-subtitle">Select any explanation to highlight it or save a linked note.</p><div class="notes-actions"><button id="export-notes" class="primary" type="button"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M8 2v8m-3-3 3 3 3-3M3 11v3h10v-3" stroke-linecap="round" stroke-linejoin="round"/></svg> Export notes (.md)</button><button id="general-note" type="button">+ Free note</button></div></div>
+<div class="notes-body" id="notes-body"><div id="empty-notes" class="empty-notes"><div class="empty-icon"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16v16H4zM8 8h8M8 12h8M8 16h5"/></svg></div><strong>No annotations yet</strong><p>Highlight text in yellow or green, or add an explanatory note as you read.</p></div><div class="notes-list" id="notes-list"></div></div>
+<div class="note-footer-info" id="storage-status"><span>Private by design.</span> Notes are saved in this browser only and never uploaded.</div>
+</aside>
+</div>
+<div id="selection-menu" class="selection-menu" role="toolbar" aria-label="Annotate selected text" hidden><button type="button" data-action="yellow">Highlight yellow</button><button type="button" data-action="green">Highlight green</button><button type="button" data-action="note">Add note</button><button type="button" class="tooltip-close" data-action="close" aria-label="Dismiss annotation toolbar">×</button></div>
+<div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+<script>
+window.ambcMathReady=(async()=>{
+  const missing=[...document.querySelectorAll('.math-fallback')]; if(!missing.length)return;
+  try{if(!window.katex)await new Promise((resolve,reject)=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js';s.onload=resolve;s.onerror=reject;document.head.appendChild(s);setTimeout(reject,12000)});
+  for(const el of missing){try{const holder=document.createElement('span');holder.innerHTML=window.katex.renderToString(el.dataset.tex,{displayMode:el.dataset.display==='true',output:'mathml',throwOnError:true});holder.querySelectorAll('annotation').forEach(a=>a.remove());el.replaceWith(...holder.childNodes)}catch(_){el.textContent='Equation could not be rendered. Check the LaTeX source.'}}
+  }catch(_){missing.forEach(el=>el.textContent='Equation rendering is temporarily unavailable.');}
+})();
+</script>
+<script>
+/* No server calls. Annotation anchors refer to stable content IDs and offsets. */
+window.ambcMathReady.then(()=>{
+'use strict';
+const KEY='aj-ambc-guide:annotations:v1', guide=document.getElementById('guide'), aside=document.getElementById('margin-notes'), menu=document.getElementById('selection-menu'), list=document.getElementById('notes-list'), empty=document.getElementById('empty-notes'), status=document.getElementById('storage-status'), toast=document.getElementById('toast'), blocks=[...guide.querySelectorAll('[data-annotatable][id]')];
+let notes=[], pending=null, activeId=null, storageOK=true, timer=0, selectionTimer=0;
+function inform(message){clearTimeout(timer);toast.textContent=message;toast.hidden=false;timer=setTimeout(()=>toast.hidden=true,2400)}
+function storageFailure(){storageOK=false;status.classList.add('storage-error');status.textContent='Local storage unavailable. Notes work for this session; export before closing or refreshing.'}
+function validEntry(n){return n&&typeof n.id==='string'&&typeof n.quote==='string'&&typeof n.note==='string'&&['yellow','green','note'].includes(n.color)&&Array.isArray(n.segments)&&typeof n.created==='string'}
+try{const raw=localStorage.getItem(KEY);if(raw){const parsed=JSON.parse(raw);if(Array.isArray(parsed))notes=parsed.filter(validEntry)}}catch(_){storageFailure()}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(notes))}catch(_){storageFailure()}}
+function node(tag,cls,text){const e=document.createElement(tag);if(cls)e.className=cls;if(text!==undefined)e.textContent=text;return e}
+function original(root){return root.querySelector('.line-original')||root}
+function textNodes(root){const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);let n,arr=[];while(n=walker.nextNode())arr.push(n);return arr}
+function offset(root,container,value){const range=document.createRange();range.selectNodeContents(root);range.setEnd(container,value);return range.toString().length}
+function selectSegments(range){
+  const segments=[];
+  for(const b of blocks){
+    try{if(b.classList.contains('live-pending')||b.classList.contains('live-typing')||!b.getClientRects().length||!range.intersectsNode(b))continue;const source=original(b),text=source.textContent;
+      const start=source.contains(range.startContainer)?offset(source,range.startContainer,range.startOffset):0;
+      const end=source.contains(range.endContainer)?offset(source,range.endContainer,range.endOffset):text.length;
+      if(end>start&&text.slice(start,end).trim())segments.push({id:b.id,start,end,text:text.slice(start,end)});
+    }catch(_){}
+  }
+  return segments;
+}
+function stepLabel(segments){const b=segments.length&&document.getElementById(segments[0].id);const s=b&&b.closest('[data-step]');return s?'Step '+s.dataset.step.padStart(2,'0'):'Guide introduction'}
+function resolveSegment(s){const b=document.getElementById(s.id);if(!b||!b.matches('[data-annotatable]')||!guide.contains(b)||!Number.isInteger(s.start)||!Number.isInteger(s.end)||s.end<=s.start)return null;const t=original(b).textContent;if(t.slice(s.start,s.end)===s.text)return {start:s.start,end:s.end};
+  // If a later editing pass moved the exact quote, recover only an unambiguous match.
+  const start=t.indexOf(s.text);return start>=0&&t.indexOf(s.text,start+1)<0?{start,end:start+s.text.length}:null}
+function redraw(){
+  guide.querySelectorAll('mark[data-annotation]:not(.live-overlay mark)').forEach(m=>{const p=m.parentNode;m.replaceWith(document.createTextNode(m.textContent));p.normalize()});
+  for(const b of blocks){
+    const spans=[];
+    for(const note of notes){for(const s of note.segments){if(s.id!==b.id)continue;const pos=resolveSegment(s);if(pos)spans.push({...pos,id:note.id,color:note.color})}}
+    if(!spans.length)continue;
+    let cursor=0;
+    for(const t of textNodes(original(b))){
+      const text=t.nodeValue,start=cursor,end=start+text.length;cursor=end;
+      if(t.parentElement.closest('math'))continue;
+      if(!text.length||!spans.some(s=>s.start<end&&s.end>start))continue;
+      const points=[0,text.length];
+      spans.forEach(s=>{if(s.start>start&&s.start<end)points.push(s.start-start);if(s.end>start&&s.end<end)points.push(s.end-start)});
+      const cuts=[...new Set(points)].sort((a,b)=>a-b),frag=document.createDocumentFragment();
+      for(let j=0;j<cuts.length-1;j++){const x=cuts[j],y=cuts[j+1],chars=text.slice(x,y),cover=spans.filter(s=>s.start<=start+x&&s.end>=start+y);
+        if(cover.length){const latest=cover[cover.length-1],m=node('mark','',chars);m.dataset.annotation=latest.id;m.dataset.color=latest.color;m.dataset.annotationIds=cover.map(v=>v.id).join(' ');frag.append(m)}
+        else frag.append(document.createTextNode(chars));
+      }t.replaceWith(frag)
+    }
+  }
+}
+function setActive(id,focus=false){activeId=id;list.querySelectorAll('.note-item').forEach(c=>c.classList.toggle('active',c.dataset.id===id));const card=[...list.children].find(c=>c.dataset.id===id);if(card){if(focus||innerWidth>760)card.scrollIntoView({block:'nearest',behavior:'auto'});if(focus)card.querySelector('textarea').focus({preventScroll:true})}}
+function showPanel(){if(innerWidth<=760)aside.scrollIntoView({block:'start',behavior:'auto'})}
+function jump(n){const s=n.segments.find(s=>resolveSegment(s));if(s){const b=document.getElementById(s.id);const parent=b.closest('details');const step=b.closest('.step');if(step&&(step.classList.contains('live-unstarted')||step.classList.contains('live-running')))document.dispatchEvent(new CustomEvent('ambc-reveal-step',{detail:step.id}));if(parent)parent.open=true;const mark=[...b.querySelectorAll('mark[data-annotation]')].find(m=>m.dataset.annotationIds.split(' ').includes(n.id));(mark||b).scrollIntoView({block:'center',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});inform('Returned to highlighted passage.')}else inform('Original passage is not available in this version.')}
+function renderNotes(){
+ list.replaceChildren();empty.hidden=notes.length>0;
+ document.getElementById('note-count').textContent=notes.length+' saved';document.getElementById('header-count').textContent=notes.length;
+ for(const n of [...notes].reverse()){
+   const card=node('article','note-item');card.dataset.id=n.id;if(activeId===n.id)card.classList.add('active');
+   const top=node('div','note-top'),meta=node('div','note-meta'),dot=node('span','note-color '+n.color);meta.append(dot,document.createTextNode((n.segments.length?stepLabel(n.segments):'Free note')+' · '+(n.color==='note'?'Note':n.color==='yellow'?'Yellow':'Green')));const del=node('button','note-delete','×');del.type='button';del.setAttribute('aria-label','Remove annotation');del.addEventListener('click',()=>{notes=notes.filter(v=>v.id!==n.id);if(activeId===n.id)activeId=null;save();redraw();renderNotes();inform('Annotation removed.')});top.append(meta,del);card.append(top);
+   if(n.quote)card.append(node('blockquote','note-quote',n.quote));
+   const input=node('textarea','');input.setAttribute('aria-label','Note for '+(n.quote?n.quote.slice(0,60):'free note'));input.placeholder='Add your note…';input.value=n.note;input.addEventListener('input',()=>{n.note=input.value;save()});card.append(input);
+   const foot=node('div','note-footer');if(n.segments.length){const go=node('button','jump-note','↗ Jump to passage');go.type='button';go.addEventListener('click',()=>jump(n));foot.append(go)}else foot.append(node('span','',''));
+   let time='';try{time=new Date(n.created).toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'})}catch(_){}foot.append(node('span','note-date',time));card.append(foot);list.append(card);
+ }
+}
+function closeMenu(){menu.hidden=true;pending=null}
+function updateMenu(){
+ const sel=window.getSelection();if(!sel||sel.isCollapsed||!sel.rangeCount){if(!menu.contains(document.activeElement))closeMenu();return}
+ const range=sel.getRangeAt(0);
+ if(!guide.contains(range.startContainer)||!guide.contains(range.endContainer)){closeMenu();return}
+ const segments=selectSegments(range);if(!segments.length){closeMenu();return}
+ const rect=range.getBoundingClientRect();if(!rect.width&&!rect.height){closeMenu();return}
+ pending={segments,quote:segments.map(s=>s.text.trim()).join('\n').trim()};menu.hidden=false;
+ const width=menu.offsetWidth,height=menu.offsetHeight;
+ menu.style.left=Math.max(8,Math.min(innerWidth-width-8,rect.left+(rect.width-width)/2))+'px';
+ const y=rect.top-height-9;menu.style.top=Math.max(8,Math.min(innerHeight-height-8,y>65?y:rect.bottom+9))+'px';
+}
+document.addEventListener('selectionchange',()=>{clearTimeout(selectionTimer);selectionTimer=setTimeout(updateMenu,80)});
+guide.addEventListener('pointerup',()=>{clearTimeout(selectionTimer);selectionTimer=setTimeout(updateMenu,30)});
+menu.addEventListener('pointerdown',e=>e.preventDefault());
+menu.addEventListener('click',e=>{
+ const btn=e.target.closest('[data-action]');if(!btn)return;const action=btn.dataset.action;
+ if(action==='close'){window.getSelection()?.removeAllRanges();closeMenu();return}
+ if(!pending)return;
+ const saved=pending;closeMenu();window.getSelection()?.removeAllRanges();
+ const n={id:typeof crypto.randomUUID==='function'?crypto.randomUUID():Date.now().toString(36)+Math.random().toString(36).slice(2),color:action,segments:saved.segments,quote:saved.quote,note:'',created:new Date().toISOString()};
+ notes.push(n);save();redraw();renderNotes();if(action==='note'){showPanel();setActive(n.id,true)}else{setActive(n.id,false);inform(action==='yellow'?'Yellow highlight saved.':'Green highlight saved.')}
+});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeMenu()});document.addEventListener('pointerdown',e=>{if(!menu.contains(e.target)&&!guide.contains(e.target))closeMenu()});
+window.addEventListener('scroll',()=>{if(!menu.hidden&&pending){clearTimeout(selectionTimer);selectionTimer=setTimeout(updateMenu,80)}},{passive:true});
+guide.addEventListener('click',e=>{const mark=e.target.closest('mark[data-annotation]');if(mark&&window.getSelection()?.isCollapsed){showPanel();setActive(mark.dataset.annotation,true)}});
+document.getElementById('general-note').addEventListener('click',()=>{const n={id:typeof crypto.randomUUID==='function'?crypto.randomUUID():Date.now().toString(36)+Math.random().toString(36).slice(2),color:'note',segments:[],quote:'',note:'',created:new Date().toISOString()};notes.push(n);save();renderNotes();showPanel();setActive(n.id,true)});
+document.getElementById('notes-shortcut').addEventListener('click',()=>{aside.scrollIntoView({block:'start',behavior:'auto'});aside.focus({preventScroll:true})});
+document.getElementById('export-notes').addEventListener('click',()=>{
+ const md=['# AmBC detection — Reading notes','','Guide: https://anuranjan-jha.github.io/research-explainers/ambc-detection-guide/','Exported: '+new Date().toISOString().slice(0,10),''];
+ for(const n of notes){md.push('## '+(n.segments.length?stepLabel(n.segments):'Free note')+' — '+(n.color==='note'?'Note':n.color+' highlight'),'');
+ if(n.quote)md.push(...n.quote.split('\n').map(line=>'> '+line),'');if(n.note)md.push(n.note,'');}
+ if(!notes.length)md.push('No annotations saved.');
+ const url=URL.createObjectURL(new Blob([md.join('\n')+'\n'],{type:'text/markdown;charset=utf-8'}));const a=node('a');a.href=url;a.download='ambc-detection-notes.md';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);inform('Markdown notes exported.');
+});
+async function copyLatex(text){
+ if(navigator.clipboard&&navigator.clipboard.writeText){try{await navigator.clipboard.writeText(text);return true}catch(_){}}
+ const t=node('textarea');t.value=text;t.style.position='fixed';t.style.left='-10000px';document.body.append(t);t.select();let copied=false;try{copied=document.execCommand('copy')}catch(_){}t.remove();return copied;
+}
+guide.addEventListener('click',async e=>{const b=e.target.closest('.copy-latex');if(!b)return;const ok=await copyLatex(b.dataset.latex);if(ok)inform('LaTeX copied.');else{prompt('Copy the LaTeX source:',b.dataset.latex)}});
+
+const bar=document.getElementById('progress-bar'),track=bar.parentNode,stepLinks=[...document.querySelectorAll('.step-nav a')],steps=[...document.querySelectorAll('.step')];
+function reading(){const top=window.scrollY,max=Math.max(1,guide.offsetTop+guide.offsetHeight-innerHeight);const value=Math.max(0,Math.min(100,Math.round(top/max*100)));bar.style.width=value+'%';track.setAttribute('aria-valuenow',String(value));let current=steps[0];for(const s of steps){if(s.getBoundingClientRect().top<=145)current=s;else break}for(const a of stepLinks){if(a.hash==='#'+current.id)a.setAttribute('aria-current','step');else a.removeAttribute('aria-current')}}
+window.addEventListener('scroll',reading,{passive:true});window.addEventListener('resize',reading);redraw();renderNotes();reading();
+});
+</script>
+<script>
+/* Classroom walkthrough: progressively reveal prose, but reveal native MathML atomically. */
+window.ambcMathReady.then(()=>{
+'use strict';
+const root=document.documentElement, steps=[...document.querySelectorAll('.step')];
+const liveBtn=document.getElementById('live-mode'), instantBtn=document.getElementById('instant-mode'), pauseBtn=document.getElementById('walkthrough-pause'), pace=document.getElementById('walkthrough-pace'), status=document.getElementById('walkthrough-status');
+const reduce=matchMedia('(prefers-reduced-motion: reduce)'), states=new Map(), rates={slow:28,normal:58,fast:135};
+const header=document.querySelector('.site-header');function headerHeight(){root.style.setProperty('--guide-header-height',header.getBoundingClientRect().height+'px')}
+headerHeight();if('ResizeObserver' in window)new ResizeObserver(headerHeight).observe(header);
+let mode='instant',active=null,paused=false,raf=0,last=0,manualUntil=0;
+try{const m=localStorage.getItem('ambc-guide:walkthrough-mode');if(m==='live'||m==='instant')mode=m;const p=localStorage.getItem('ambc-guide:walkthrough-pace');if(p in rates)pace.value=p}catch(_){}
+if(reduce.matches)mode='instant';
+function store(k,v){try{localStorage.setItem(k,v)}catch(_){}}
+function announce(s){status.textContent=s}
+function controls(){liveBtn.setAttribute('aria-pressed',String(mode==='live'));instantBtn.setAttribute('aria-pressed',String(mode==='instant'));pace.disabled=mode!=='live';pauseBtn.disabled=mode!=='live'||!active;pauseBtn.textContent=paused?'▶ Resume':'Ⅱ Pause';pauseBtn.setAttribute('aria-label',paused?'Resume walkthrough':'Pause walkthrough')}
+function clearLine(line){line.classList.remove('live-pending','live-typing');line.querySelector('.live-overlay')?.remove()}
+// The original text and MathML remain intact, so selection offsets and notes are stable.
+// The duplicate visual layer has no IDs and never enters the accessibility tree.
+function makeOverlay(line){
+ const overlay=line.querySelector('.line-original').cloneNode(true);overlay.className='live-overlay';overlay.setAttribute('aria-hidden','true');
+ overlay.querySelectorAll('[id]').forEach(el=>el.removeAttribute('id'));overlay.querySelectorAll('mark').forEach(el=>el.replaceWith(document.createTextNode(el.textContent)));
+ const parts=[];
+ function collect(node){
+   if(node.nodeType===Node.TEXT_NODE){const chars=Array.from(node.nodeValue);if(chars.length){parts.push({node,chars});node.nodeValue=''}return}
+   if(node.nodeType!==Node.ELEMENT_NODE)return;
+   if(node.matches('.math-inline')){node.style.display='none';parts.push({node,atomic:true});return}
+   for(const child of [...node.childNodes])collect(child);
+ }
+ collect(overlay);const cursor=document.createElement('span');cursor.className='live-cursor';cursor.textContent='▊';overlay.append(cursor);line.append(overlay);return {overlay,parts,cursor};
+}
+for(const [i,step] of steps.entries()){
+ const card=step.querySelector('.equation-card'),lines=[...card.querySelectorAll('.breakdown li')];
+ const begin=document.createElement('button');begin.type='button';begin.className='begin-step';begin.textContent='▶ Begin step '+String(i+1).padStart(2,'0');begin.addEventListener('click',()=>navigate(step));card.before(begin);
+ const next=document.createElement('button');next.type='button';next.className='continue-step';next.hidden=true;
+ next.textContent=i+1<steps.length?'▶ Continue to step '+String(i+2).padStart(2,'0'):'Walkthrough complete';if(i+1<steps.length)next.addEventListener('click',()=>navigate(steps[i+1]));else next.disabled=true;step.append(next);
+ states.set(step,{card,lines,begin,next,done:false,index:0,part:0,progress:0,delay:0,overlay:null});
+}
+function reset(step){const d=states.get(step);d.done=false;d.index=0;d.part=0;d.progress=0;d.delay=0;d.overlay=null;step.classList.remove('live-complete','live-running');step.classList.add('live-unstarted');d.card.classList.remove('equation-entering');d.lines.forEach(l=>{clearLine(l);l.classList.add('live-pending')});d.begin.hidden=false;d.next.hidden=true}
+function finish(step,message=false){const d=states.get(step);if(!d)return;d.done=true;d.overlay=null;step.classList.remove('live-unstarted','live-running');step.classList.add('live-complete');d.card.classList.remove('equation-entering');d.lines.forEach(clearLine);d.begin.hidden=true;d.next.hidden=mode!=='live';if(active===step){cancelAnimationFrame(raf);active=null;paused=false;last=0;raf=0}controls();if(message)announce('Step '+step.dataset.step.padStart(2,'0')+' complete. Continue, take a note, or navigate to any section.')}
+function launch(step){if(!step||mode!=='live'||states.get(step).done||active===step)return;if(active)finish(active);active=step;paused=false;last=0;const d=states.get(step);d.delay=reduce.matches?0:320;d.begin.hidden=true;step.classList.remove('live-unstarted','live-complete');step.classList.add('live-running');d.card.classList.add('equation-entering');announce('Step '+step.dataset.step.padStart(2,'0')+' — equation, then notation and interpretation.');if(reduce.matches){finish(step,true);return}controls();raf=requestAnimationFrame(tick)}
+function tick(now){
+ if(!active||mode!=='live'||paused){raf=0;return}
+ const d=states.get(active),elapsed=last?Math.min(80,now-last):0;last=now;
+ if(d.delay>0){d.delay-=elapsed;raf=requestAnimationFrame(tick);return}
+ if(d.index>=d.lines.length){finish(active,true);return}
+ const line=d.lines[d.index];if(!d.overlay){line.classList.remove('live-pending');line.classList.add('live-typing');d.overlay=makeOverlay(line);d.part=0;d.progress=0}
+ let remaining=elapsed*rates[pace.value]/1000;
+ while(d.part<d.overlay.parts.length){
+ const p=d.overlay.parts[d.part];
+ if(p.atomic){p.node.style.display='';d.part++;d.progress=0;continue}
+ if(remaining<=0)break;
+ const amount=Math.min(p.chars.length-d.progress,remaining);d.progress+=amount;remaining-=amount;p.node.nodeValue=p.chars.slice(0,Math.floor(d.progress)).join('');
+ if(d.progress>=p.chars.length){d.part++;d.progress=0}else break;
+ }
+ if(d.part>=d.overlay.parts.length){clearLine(line);d.overlay=null;d.index++;d.delay=110}
+ raf=requestAnimationFrame(tick);
+}
+function navigate(step){manualUntil=Date.now()+1000;if(mode==='live')launch(step);step.scrollIntoView({block:'start',behavior:reduce.matches?'auto':'smooth'})}
+function switchMode(m,save=true){if(active)finish(active);mode=m;root.dataset.walkthrough=m;if(save)store('ambc-guide:walkthrough-mode',m);if(m==='instant'){steps.forEach(s=>finish(s));announce('Instant view — all derivation steps are available.')}else{const current=steps.filter(s=>s.getBoundingClientRect().top<=header.getBoundingClientRect().height+90).pop()||steps[0];steps.forEach(reset);for(const s of steps){if(s===current)break;finish(s)}launch(current)}controls()}
+instantBtn.addEventListener('click',()=>{if(mode!=='instant')switchMode('instant')});liveBtn.addEventListener('click',()=>{if(mode!=='live')switchMode('live')});pauseBtn.addEventListener('click',()=>{if(!active)return;paused=!paused;controls();if(paused){cancelAnimationFrame(raf);raf=0;announce('Paused. Resume when ready.')}else{last=0;announce('Walkthrough resumed.');raf=requestAnimationFrame(tick)}});pace.addEventListener('change',()=>store('ambc-guide:walkthrough-pace',pace.value));
+document.querySelectorAll('.step-nav a').forEach(a=>a.addEventListener('click',e=>{const s=document.getElementById(a.hash.slice(1));if(s){e.preventDefault();navigate(s);history.replaceState(null,'',a.hash)}}));
+document.addEventListener('ambc-reveal-step',e=>{const s=steps.find(v=>v.id===e.detail);if(s){manualUntil=Date.now()+1200;finish(s)}});
+let pending=false;window.addEventListener('scroll',()=>{if(pending)return;pending=true;requestAnimationFrame(()=>{pending=false;if(mode!=='live'||Date.now()<manualUntil||paused)return;const top=header.getBoundingClientRect().height;const current=steps.filter(s=>s.getBoundingClientRect().top<=Math.max(top+30,innerHeight*.38)&&s.getBoundingClientRect().bottom>top).pop();if(current)launch(current)})},{passive:true});
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&active&&!paused){paused=true;cancelAnimationFrame(raf);raf=0;controls();announce('Walkthrough paused while this tab was hidden.')}});
+switchMode(mode,false);
+});
+
+</script>
+</body></html>

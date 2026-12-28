@@ -191,3 +191,9 @@ def main():
 
 if __name__=='__main__':
     main()
+    # Separate optional, human-editable tutorial. Existing reviewed-paper logic is unchanged.
+    try:
+        from build_ambc_guide import publish_ambc_guide
+        publish_ambc_guide(OUT)
+    except (OSError, ValueError, ImportError) as exc:
+        print(f'::warning::Optional AmBC guide not built: {type(exc).__name__}: {exc}')
