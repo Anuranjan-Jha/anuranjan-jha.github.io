@@ -109,8 +109,9 @@ for(let id of ['n','rho','snr','pfa'])$(id).addEventListener('input',()=>{cancel
   }
   function launch(step,manual=false){
     if(!step||mode!=='live')return;
-    if(active)finish(active);
     if(manual){manualUntil=Date.now()+1000;step.scrollIntoView({block:'start',behavior:reduced.matches?'auto':'smooth'});}
+    if(active===step)return;
+    if(active)finish(active);
     if(step.dataset.state==='done'){status.textContent='Equation ('+step.dataset.corrStep+') already revealed.';return;}
     setState(step,'running');active=step;paused=false;pause.disabled=false;pause.textContent='Pause';
     status.textContent='Revealing equation ('+step.dataset.corrStep+') and its explanation.';
