@@ -7,7 +7,7 @@ import os
 import re
 import shutil
 import subprocess
-from html import escape
+from html import escape, unescape
 from pathlib import Path
 from build_academic_resources import records_from
 
@@ -69,7 +69,7 @@ def make_video(dest):
     navy, teal, ink, muted, pale = '#132a45', '#00877f', '#182e43', '#52667b', '#d9e9ee'
     def font(size, bold=False):
         return ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSans' + ('-Bold' if bold else '') + '.ttf', size)
-    F = {'h':font(31,True),'label':font(19,True),'sub':font(18),'small':font(16),'eq':font(21),'cap':font(21,True)}
+    F = {'h':font(31,True),'label':font(19,True),'sub':font(18),'small':font(16),'eq':font(21),'eqbold':font(21,True),'cap':font(21,True)}
     def center(d, xy, txt, f, fill):
         d.text(xy, txt, font=f, fill=fill, anchor='mm')
     def path(d, a, b, col, t, on=True):
@@ -96,9 +96,9 @@ def make_video(dest):
                 A=(160,214);B=(480,135);C=(800,214);D=(480,338); active=int(u//4)==1
                 path(d,(249,214),(711,214),'#95a6b7',t);path(d,(234,184),(400,155),teal,t)
                 path(d,(560,155),(725,185),teal if active else '#c8d2da',t,active);path(d,(220,247),(402,316),'#aab8c5',t)
-                node(d,A,'RF source','ambient signal');node(d,B,'Tag','reflects' if active else 'absorbs');node(d,C,'Reader','observes y');node(d,D,'Legacy receiver','primary link')
+                node(d,A,'RF source','ambient signal');node(d,B,'Tag','reflects' if active else 'nonreflecting');node(d,C,'Reader','N observations');node(d,D,'Legacy receiver','primary link')
                 center(d,(480,270),'Direct link + reflected link' if active else 'Direct link only',F['label'],teal)
-                cap='H₁: the tag reflects the incident RF signal.' if active else 'H₀: the tag absorbs the incident RF signal.'
+                cap='ℋ₁: the tag reflects the incident RF signal.' if active else 'ℋ₀: ideal nonreflection.'
             elif stage==1:
                 rho=min(.9,.08+u*.13);N=6;x0,y0,sz=55,136,43
                 for m in range(N):
@@ -106,19 +106,27 @@ def make_video(dest):
                         v=rho**abs(m-n);col=tuple(int(a+(b-a)*v) for a,b in zip((234,245,247),(0,112,119)))
                         d.rectangle([x0+n*sz,y0+m*sz,x0+(n+1)*sz-2,y0+(m+1)*sz-2],fill=col)
                 d.text((350,140),'Illustrative source covariance',font=F['label'],fill=navy)
-                d.text((350,184),'Cₛ[m,n] = ρ^|m−n|',font=F['eq'],fill=ink)
+                # In the illustrative unit-power AR(1) covariance, C is bold
+                # and the exponent is drawn as a superscript rather than raw TeX.
+                cx, cy = 350, 184
+                d.text((cx,cy),'Cₛ',font=F['eqbold'],fill=ink)
+                cx += d.textlength('Cₛ',font=F['eqbold'])
+                suffix='[m,n] = ρ'
+                d.text((cx,cy),suffix,font=F['eq'],fill=ink)
+                cx += d.textlength(suffix,font=F['eq'])
+                d.text((cx,cy-6),'|m−n|',font=F['small'],fill=ink)
                 d.text((350,228),f'Correlation coefficient ρ = {rho:.2f}',font=F['eq'],fill=teal)
                 d.text((350,280),'The covariance eigenvalues specify the',font=F['sub'],fill=muted)
                 d.text((350,310),'source variance in each eigenmode.',font=F['sub'],fill=muted)
                 cap='Correlation changes the conditional covariance of the received samples.'
             elif stage==2:
-                for j,(a,b) in enumerate([('Observation','y'),('Covariance modes','Uᴴ y'),('Weighted energy','Σ wₖ |zₖ|²'),('Threshold','Decide H₀ or H₁')]):
+                for j,(a,b) in enumerate([('Observation','y'),('Covariance modes','Uᴴ y'),('Weighted energy','Tₒ'),('Threshold','Decide ℋ₀ or ℋ₁')]):
                     x=35+j*231;col=teal if u/2>=j else '#b5c8d2'
                     d.rounded_rectangle([x,157,x+198,265],13,fill='white',outline=col,width=3)
-                    center(d,(x+99,188),a,F['small'],navy);center(d,(x+99,231),b,F['eq'],teal)
+                    center(d,(x+99,188),a,F['small'],navy);center(d,(x+99,231),b,F['eqbold'] if j<2 else F['eq'],teal)
                     if j<3:d.line([x+198,211,x+231,211],fill='#8fa5b6',width=3)
-                center(d,(480,320),'wₖ = 1/v₀,ₖ − 1/v₁,ₖ',F['eq'],ink)
-                cap='The Gaussian likelihood ratio weights each mode by its variance.'
+                center(d,(480,320),'Tₒ = Σₖ (1/v₀,ₖ − 1/v₁,ₖ) |ỹₖ|²',F['eq'],ink)
+                cap='The log-likelihood ratio uses inverse-variance differences.'
             else:
                 d.rounded_rectangle([36,131,374,366],12,fill='white',outline=pale,width=2);d.rounded_rectangle([392,131,924,366],12,fill='white',outline=pale,width=2)
                 d.text((58,151),'Energy detector',font=F['label'],fill=navy);d.text((413,151),'Likelihood-ratio detector',font=F['label'],fill=navy)
@@ -171,7 +179,9 @@ def main():
             html=html.replace('<!-- VIDEO_BLOCK -->',video,1)
         (dest/'index.html').write_text(html,encoding='utf-8')
         ready[doi]=path
-        items.append('<li><a href="'+escape(path,quote=True)+'">'+escape(r['title'])+'</a><br><small>'+escape(r['venue'])+'</small></li>')
+        heading=re.search(r'<h1>([^<]+)</h1>', html)
+        explainer_title=unescape(heading.group(1).strip()) if heading else r['title']
+        items.append('<li><a href="'+escape(path,quote=True)+'">'+escape(explainer_title)+'</a><br><small>'+escape(r['venue'])+'</small></li>')
         detail=OUT/'publications'/identifier(doi)/'index.html'
         if detail.is_file():
             append_before(detail,'</main>','<p><a href="'+escape(path,quote=True)+'">Research explainer: video, mathematical analysis and interactive simulation ↗</a></p>')

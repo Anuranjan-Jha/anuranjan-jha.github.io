@@ -265,14 +265,21 @@ def publish_ambc_guide(out):
     catalogue=out/'research-explainers'/'index.html'
     item='<li>'+link+'<br><small>Single-antenna received-signal model, Neyman–Pearson detection, and conditional false-alarm and detection probabilities; optional live walkthrough.</small></li>'
     if catalogue.is_file():
-        append_once(catalogue,'</ul>',item)
+        # Present the fundamentals before their reviewed extensions.
+        catalog_text=catalogue.read_text(encoding='utf-8')
+        if item not in catalog_text and catalog_text.count('<ul>')==1:
+            catalogue.write_text(catalog_text.replace('<ul>','<ul>'+item,1),encoding='utf-8')
+        elif item not in catalog_text:
+            append_once(catalogue,'</ul>',item)
     else:
         catalogue.write_text('<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Research Explainers | Anuranjan Jha</title></head><body><main><h1>Research explainers</h1><ul>'+item+'</ul><p><a href="/#publications">Return to publications</a></p></main></body></html>',encoding='utf-8')
     # A single homepage link is placed in the AmBC research card; contextual
     # links on the publication and explainer pages remain unchanged.
     place_home_guide(out/'index.html',link)
     append_once(out/'publications'/'index.html','</main>','<p>'+link+'</p>')
-    append_once(out/'research-explainers'/'eucnc-2025'/'index.html','</main>','<p>'+link+'</p>')
+    eucnc=out/'research-explainers'/'eucnc-2025'/'index.html'
+    if eucnc.is_file() and GUIDE not in eucnc.read_text(encoding='utf-8'):
+        append_once(eucnc,'</main>','<p>'+link+'</p>')
     # Add a link to the already-deployed EuCNC landing page if present.
     append_once(out/'publications'/'p-6a92aa65f3482ce0557e'/'index.html','</main>','<p>'+link+'</p>')
     # Append the same canonical public page to both existing sitemap formats.
