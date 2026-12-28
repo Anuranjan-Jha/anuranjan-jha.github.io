@@ -41,8 +41,69 @@ def parse_source(source):
     return result
 
 
+LABEL = re.compile(r"\\label\{(eq:[A-Za-z0-9_-]+)\}")
+REF = re.compile(r"\\eqref\{(eq:[A-Za-z0-9_-]+)\}")
+
+
+def clean_tex(tex):
+    return LABEL.sub('',tex).strip()
+
+
+def source_title(source):
+    title=re.search(r'^# (.+)$',source,re.M)
+    if not title:
+        raise ValueError('Guide source must begin with a title')
+    return title.group(1).strip()
+
+
+def equation_labels(source):
+    result={}
+    for i,match in enumerate(re.finditer(r'^\$\$\s*\n(.*?)\n\$\$\s*$',source,flags=re.M|re.S),1):
+        for label in LABEL.findall(match.group(1)):
+            if label in result:
+                raise ValueError('Duplicate equation label: '+label)
+            result[label]=i
+    missing=set(REF.findall(source))-result.keys()
+    if missing:
+        raise ValueError('Unresolved equation references: '+', '.join(sorted(missing)))
+    return result
+
+
+# Explicit standard Unicode mathematical alphabets make the roman/bold/script
+# distinction robust in browsers that implement only mathvariant=normal.
+VARIANT_START={
+    'bold': (0x1D400,0x1D41A,0x1D7CE),
+    'double-struck': (0x1D538,0x1D552,0x1D7D8),
+    'script': (0x1D49C,0x1D4B6,None),
+    'sans-serif': (0x1D5A0,0x1D5BA,0x1D7E2),
+    'bold-italic': (0x1D468,0x1D482,None),
+}
+VARIANT_EXCEPTIONS={
+    'double-struck':dict(zip('CHNPQRZ','ℂℍℕℙℚℝℤ')),
+    'script':dict(zip('BEFHILMRego','ℬℰℱℋℐℒℳℛℯℊℴ')),
+}
+
+def math_glyphs(text,variant):
+    starts=VARIANT_START[variant];special=VARIANT_EXCEPTIONS.get(variant,{})
+    def one(c):
+        if c in special:return special[c]
+        if 'A'<=c<='Z':return chr(starts[0]+ord(c)-65)
+        if 'a'<=c<='z':return chr(starts[1]+ord(c)-97)
+        if '0'<=c<='9' and starts[2] is not None:return chr(starts[2]+ord(c)-48)
+        return c
+    return ''.join(one(c) for c in text)
+
+
+def normalize_math_variants(markup):
+    def convert(m):
+        tag,variant,value=m.groups()
+        if variant not in VARIANT_START:return m.group(0)
+        return '<'+tag+' mathvariant="normal" data-math-variant="'+variant+'">'+math_glyphs(value,variant)+'</'+tag+'>'
+    return re.sub(r'<(mi|mn|mtext) mathvariant="([^"]+)">([A-Za-z0-9]+)</\1>',convert,markup)
+
+
 def math_expressions(source):
-    return sorted({('display', m.group(1).strip()) for m in re.finditer(r'^\$\$\s*\n(.*?)\n\$\$\s*$', source, flags=re.M|re.S)} | {('inline',m.group(1)) for m in re.finditer(r'\\\((.*?)\\\)',source,flags=re.S)})
+    return sorted({('display', clean_tex(m.group(1))) for m in re.finditer(r'^\$\$\s*\n(.*?)\n\$\$\s*$', source, flags=re.M|re.S)} | {('inline',m.group(1)) for m in re.finditer(r'\\\((.*?)\\\)',source,flags=re.S)})
 
 
 
@@ -80,23 +141,37 @@ def aligned_markup(tex, markup):
 
 def render_page(source, template, cache):
     eq = 0
+    labels = equation_labels(source)
+    guide_title = source_title(source)
     def math(tex, display=False):
+        if display: tex=clean_tex(tex)
         key = ('display' if display else 'inline')+'|'+tex
         markup = cache.get(key)
         if markup is None:
             # New/edited equations are rendered in the browser. Never show raw TeX.
             markup = '<span class="math-fallback" data-tex="'+escape(tex,quote=True)+'" data-display="'+str(display).lower()+'" aria-label="Mathematical expression">Rendering equation…</span>'
+        markup = normalize_math_variants(markup)
         if display:
             return '<div class="math-display">'+aligned_markup(tex,markup)+'</div>'
         return '<span class="math-inline">'+markup+'</span>'
     def inline(s):
         pieces = re.split(r'(\\\(.*?\\\))',s,flags=re.S)
-        return ''.join(math(p[2:-2]) if p.startswith('\\(') and p.endswith('\\)') else escape(p) for p in pieces)
+        def prose_text(value):
+            result=[];start=0
+            for ref in REF.finditer(value):
+                number=labels[ref.group(1)]
+                result.append(escape(value[start:ref.start()]))
+                result.append(f'<a class="equation-reference" href="#eq-{number}" data-eqref="{number}" aria-label="Equation {number}">({number})</a>')
+                start=ref.end()
+            result.append(escape(value[start:]));return ''.join(result)
+        return ''.join(math(p[2:-2]) if p.startswith('\\(') and p.endswith('\\)') else prose_text(p) for p in pieces)
     def copy(tex):
-        return '<button type="button" class="copy-latex" data-latex="'+escape(tex,quote=True)+'">Copy LaTeX</button>'
+        return '<button type="button" class="copy-latex" data-latex="'+escape(clean_tex(tex),quote=True)+'">Copy LaTeX</button>'
     def numbered(tex, main=False):
         nonlocal eq
         eq += 1
+        for label in LABEL.findall(tex):
+            if labels[label]!=eq: raise ValueError('Equation label order mismatch: '+label)
         display = '<div class="numbered-equation" id="eq-'+str(eq)+'">'+math(tex,True)+'<span class="equation-number">('+str(eq)+')</span></div>'
         return display if main else '<div class="supporting-equation">'+display+'<div class="supporting-copy">'+copy(tex)+'</div></div>'
     def prose(s, prefix):
@@ -126,7 +201,7 @@ def render_page(source, template, cache):
             else:
                 more.append('<div class="insight"><h3>'+escape(heading)+'</h3>'+content+'</div>')
         sections.append('<section class="step" id="'+slug+'" data-step="'+str(i)+'"><div class="step-kicker">Step '+num+'</div><h2 id="heading-'+slug+'" data-annotatable>'+roman+'. '+escape(title)+'</h2><div class="step-intro">'+introhtml+'</div>'+card+''.join(more)+'</section>')
-    return template.replace('<!-- CONTENT -->','\n'.join(sections),1).replace('<!-- STEP_NAV -->',''.join(nav),1)
+    return template.replace('__GUIDE_TITLE__',escape(guide_title,quote=True)).replace('<!-- CONTENT -->','\n'.join(sections),1).replace('<!-- STEP_NAV -->',''.join(nav),1)
 
 
 def append_once(path, marker, addition):
@@ -152,10 +227,10 @@ def publish_ambc_guide(out):
     dest=out/GUIDE.strip('/')
     dest.mkdir(parents=True,exist_ok=True)
     (dest/'index.html').write_text(html,encoding='utf-8')
-    label='AmBC detection: optional live derivation guide'
-    link='<a href="'+GUIDE+'">'+label+' ↗</a>'
+    label=source_title(source)
+    link='<a href="'+GUIDE+'">'+escape(label)+' ↗</a>'
     catalogue=out/'research-explainers'/'index.html'
-    item='<li>'+link+'<br><small>System model, NP detector, conditional false-alarm and detection probabilities; interactive notes.</small></li>'
+    item='<li>'+link+'<br><small>Single-antenna received-signal model, Neyman–Pearson detection, and conditional false-alarm and detection probabilities; optional live walkthrough.</small></li>'
     if catalogue.is_file():
         append_once(catalogue,'</ul>',item)
     else:

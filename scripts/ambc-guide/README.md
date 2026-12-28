@@ -22,6 +22,7 @@ Explain intermediate steps and assumptions. A proof may contain more displayed e
 Add an optional physical explanation or limiting case.
 ```
 
+- The first `#` heading controls the public page title and its catalogue links. Add a unique `\label{eq:example}` on its own line at the end of a display equation; reference it from prose with `\eqref{eq:example}`. Numbering and links are generated automatically, and missing or duplicate labels are rejected by the build.
 - Preserve each section slug when editing; notes use stable section IDs and exact quoted text. Inserting or replacing a passage may invalidate an existing browser-local highlight.
 - Each section has one main display equation and one or more explanation bullets. Additional `### Proof` blocks are collapsible; other `###` blocks are explanatory callouts. Equation numbers and navigation are generated automatically.
 - Prose and inline/display math are rendered, not displayed as raw LaTeX. The Copy LaTeX buttons retain exact equation source. Existing formulas have pre-rendered native MathML in `math-cache.json`; a changed or newly added formula is typeset by a pinned KaTeX browser renderer on demand. If that renderer is unavailable, new formulas show a rendering status rather than raw LaTeX. The cache need not be edited by hand.

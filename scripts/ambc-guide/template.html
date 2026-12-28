@@ -2,11 +2,11 @@
 <html lang="en" data-theme="light"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="canonical" href="https://anuranjan-jha.github.io/research-explainers/ambc-detection-guide/">
-<meta property="og:title" content="Ambient Backscatter Communication: Detection Theory | Anuranjan Jha">
+<meta property="og:title" content="__GUIDE_TITLE__ | Anuranjan Jha">
 <meta property="og:type" content="article">
 <meta property="og:url" content="https://anuranjan-jha.github.io/research-explainers/ambc-detection-guide/">
-<meta name="description" content="IEEE-style educational guide to the conditional Neyman–Pearson detector, false-alarm and detection probabilities, and correlated ambient RF source signals.">
-<title>Ambient Backscatter Communication: Detection Theory | Anuranjan Jha</title>
+<meta name="description" content="Understand AmBC detection with independent ambient RF source samples: system model, Neyman–Pearson detector, false-alarm and detection probabilities, and a brief correlated-source extension.">
+<title>__GUIDE_TITLE__ | Anuranjan Jha</title>
 <style>
 :root{color-scheme:light;--bg:#faf9f6;--surface:#fff;--ink:#243447;--heading:#102c3d;--muted:#506275;--link:#07666f;--accent:#087f86;--line:#dbe4e8;--tint:#eaf4f3;--editor:#f3f7f6;--editor-head:#e8f0ef;--comment:#536d70;--note-bg:#fcfcfa;--soft-shadow:0 8px 25px #142c3b08;--yellow:#f9e38e;--yellow-ink:#433a0c;--green:#b9eed3;--green-ink:#174735;--blue:#d1e9ff;--blue-ink:#183d60;--focus:#087f86;--serif:Georgia,'Times New Roman',serif;--mono:'JetBrains Mono','Fira Code',ui-monospace,SFMono-Regular,Consolas,'Liberation Mono',monospace}
 :root[data-theme=dark]{color-scheme:dark;--bg:#0f172a;--surface:#1e293b;--ink:#e2e8f0;--heading:#f1f5f9;--muted:#b2c1d4;--link:#5eead4;--accent:#5eead4;--line:#34445b;--tint:#162637;--editor:#142234;--editor-head:#1f3042;--comment:#b7c9c8;--note-bg:#172333;--soft-shadow:0 8px 25px #0003;--yellow:#665322;--yellow-ink:#fff1b1;--green:#245744;--green-ink:#dafce8;--blue:#264a6a;--blue-ink:#e4f2ff;--focus:#e4be73}
@@ -74,6 +74,10 @@ mark[data-annotation]{border-radius:2px;padding:1px 0;background:var(--blue);col
 .math-display .math-align-cell{min-width:0;max-width:none;line-height:normal}.math-align-cell.right{justify-self:end}.math-align-cell.left{justify-self:start}.math-display .math-align-cell math{display:block;min-width:0;margin:0;width:max-content;max-width:none}
 .breakdown .comment-slash{display:none}
 
+
+.notation-key{margin:0 0 18px;padding:12px 15px;border:1px solid var(--border);border-radius:10px;font-size:.9rem;line-height:1.65;color:var(--muted)}.notation-key>strong{color:var(--heading)}.notation-key>p{margin:4px 0 0}.notation-key math{color:var(--heading);font-size:1.15em}
+math [data-math-variant]{font-style:normal;text-transform:none}.equation-reference{font-weight:600;text-decoration:none;white-space:nowrap}.equation-reference:hover{text-decoration:underline}.numbered-equation{scroll-margin-top:calc(var(--guide-header-height,64px) + 24px)}
+
 </style>
 <script>(()=>{try{const saved=localStorage.getItem('academic-theme');document.documentElement.dataset.theme=saved==='dark'||saved==='light'?saved:(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light')}catch(_){document.documentElement.dataset.theme='light'}})();</script>
 </head>
@@ -82,11 +86,15 @@ mark[data-annotation]{border-radius:2px;padding:1px 0;background:var(--blue);col
 <header class="site-header"><div class="header-inner"><a class="site-brand" href="https://anuranjan-jha.github.io/"><span class="brand-dot"></span>Anuranjan Jha</a><div class="header-right"><div class="walkthrough-controls" role="group" aria-label="Walkthrough presentation controls"><div class="mode-choice" role="group" aria-label="Reading mode"><button id="live-mode" type="button" aria-pressed="false" title="Reveal sections progressively">▶ Live walkthrough</button><button id="instant-mode" type="button" aria-pressed="true" title="Reveal all sections instantly">Instant view</button></div><div class="pace-choice"><label for="walkthrough-pace">Pace</label><select id="walkthrough-pace" aria-label="Walkthrough speed"><option value="slow">0.5× Slow</option><option value="normal" selected>1× Normal</option><option value="fast">2× Fast</option></select></div><button id="walkthrough-pause" type="button" aria-label="Pause walkthrough">Ⅱ Pause</button></div><button id="notes-shortcut" type="button">Notes <span id="header-count">0</span></button><button id="theme-toggle" aria-label="Switch to dark mode" type="button">Dark mode</button></div></div><div class="progress-track" role="progressbar" aria-label="Reading progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div class="progress-bar" id="progress-bar"></div></div></header>
 <div class="layout">
 <main id="guide" class="main">
-<nav class="breadcrumbs" aria-label="Breadcrumb"><a href="https://anuranjan-jha.github.io/">Academic home</a><span aria-hidden="true">/</span><span><a href="/research-explainers/">Research explainers</a></span><span aria-hidden="true">/</span><span>AmBC detection</span></nav>
+<nav class="breadcrumbs" aria-label="Breadcrumb"><a href="https://anuranjan-jha.github.io/">Academic home</a><span aria-hidden="true">/</span><span><a href="/research-explainers/">Research explainers</a></span><span aria-hidden="true">/</span><span>AmBC detection fundamentals</span></nav>
 <div class="walkthrough-status" id="walkthrough-status" role="status" aria-live="polite">Instant view is available by default. Select Live walkthrough for guided reading.</div><div class="guide-tag">Detection theory · Reading guide</div>
-<h1 id="guide-title" data-annotatable>Ambient Backscatter Communication: Detection Theory</h1>
-<p class="intro" id="guide-intro" data-annotatable>From the received signal model to exact conditional probabilities of false alarm and detection, with a covariance-aware extension for correlated RF sources.</p>
+<h1 id="guide-title" data-annotatable>__GUIDE_TITLE__</h1>
+<p class="intro" id="guide-intro" data-annotatable>A step-by-step introduction to the single-antenna system model, optimal conditional detection, false-alarm probability and detection probability, followed by a brief correlated-source extension.</p>
 <div class="assumptions"><strong>Baseline assumptions</strong><span id="guide-assumptions" data-annotatable>Single antenna · known block channels · i.i.d. proper Gaussian source and noise</span></div>
+<div class="notation-key" aria-label="Mathematical notation">
+<strong>Notation</strong>
+<p>Bold uppercase letters (e.g., <math><mi mathvariant="normal">𝐀</mi></math>) denote matrices, bold lowercase letters (e.g., <math><mi mathvariant="normal">𝐚</mi></math>) denote column vectors, and ordinary italic letters (e.g., <math><mi>a</mi></math>) denote scalars. The inverse of a nonsingular matrix is denoted by <math><msup><mi mathvariant="normal">𝐀</mi><mrow><mo>−</mo><mn>1</mn></mrow></msup></math>; <math><mi mathvariant="normal">Tr</mi><mo>(</mo><mo>·</mo><mo>)</mo></math> denotes the trace of a square matrix, and <math><mo>‖</mo><mo>·</mo><mo>‖</mo></math> the Euclidean norm of a vector. The proper complex Gaussian distribution <math><mi mathvariant="normal">𝒞𝒩</mi><mo>(</mo><mi>μ</mi><mo>,</mo><msup><mi>σ</mi><mn>2</mn></msup><mo>)</mo></math> has mean <math><mi>μ</mi></math> and variance <math><msup><mi>σ</mi><mn>2</mn></msup></math>; its multivariate counterpart uses a mean vector and covariance matrix. Expectation and probability are denoted by <math><mi mathvariant="normal">𝔼</mi><mo>[</mo><mo>·</mo><mo>]</mo></math> and <math><mi mathvariant="normal">Pr</mi><mo>(</mo><mo>·</mo><mo>)</mo></math>, respectively.</p>
+</div>
 <nav aria-label="Derivation sections"><ul class="step-nav"><!-- STEP_NAV --></ul></nav>
 <!-- CONTENT -->
 <footer class="guide-footer"><p><strong>Scope:</strong> An educational derivation conditioned on deterministic block channels. The independent-sample Gamma expressions are exact under the stated assumptions and do not represent fading-averaged results. The correlated-source extension does not assert that the independent-sample distribution remains valid.</p><p><strong>Related published research:</strong> Anuranjan Jha, Vidhi Desai, and Adarsh Patel, “Optimal Detector with Correlated RF Source Signal in Ambient Backscatter Communication Systems,” EuCNC/6G Summit, 2025. <a href="/publications/p-6a92aa65f3482ce0557e/">Publication details</a> · <a href="/research-explainers/eucnc-2025/">Optional numerical explainer</a>.</p><p><a href="https://anuranjan-jha.github.io/#publications">Publications</a> · <a href="https://anuranjan-jha.github.io/#contact">Contact</a> · Anuranjan Jha · IIT Mandi</p></footer>
@@ -102,6 +110,15 @@ mark[data-annotation]{border-radius:2px;padding:1px 0;background:var(--blue);col
 <script>
 window.ambcMathReady=(async()=>{
   const missing=[...document.querySelectorAll('.math-fallback')]; if(!missing.length)return;
+  function normalizeVariants(holder){
+    const starts={bold:[0x1D400,0x1D41A,0x1D7CE],'double-struck':[0x1D538,0x1D552,0x1D7D8],script:[0x1D49C,0x1D4B6,null],'sans-serif':[0x1D5A0,0x1D5BA,0x1D7E2],'bold-italic':[0x1D468,0x1D482,null]};
+    const exceptions={'double-struck':Object.fromEntries(Array.from('CHNPQRZ').map((c,i)=>[c,Array.from('ℂℍℕℙℚℝℤ')[i]])),script:Object.fromEntries(Array.from('BEFHILMRego').map((c,i)=>[c,Array.from('ℬℰℱℋℐℒℳℛℯℊℴ')[i]]))};
+    for(const el of holder.querySelectorAll('mi[mathvariant],mn[mathvariant],mtext[mathvariant]')){
+      const v=el.getAttribute('mathvariant'),a=starts[v];if(!a||! /^[A-Za-z0-9]+$/.test(el.textContent))continue;
+      el.textContent=Array.from(el.textContent,c=>exceptions[v]?.[c]??(/[A-Z]/.test(c)?String.fromCodePoint(a[0]+c.charCodeAt(0)-65):/[a-z]/.test(c)?String.fromCodePoint(a[1]+c.charCodeAt(0)-97):a[2]!==null&&/[0-9]/.test(c)?String.fromCodePoint(a[2]+c.charCodeAt(0)-48):c)).join('');
+      el.setAttribute('mathvariant','normal');el.setAttribute('data-math-variant',v);
+    }
+  }
   function alignFallback(holder,tex){
     if(!tex.trim().startsWith('\\begin{aligned}')||!tex.trim().endsWith('\\end{aligned}'))return;
     const table=holder.querySelector('math > semantics > mtable');if(!table)return;
@@ -115,7 +132,7 @@ window.ambcMathReady=(async()=>{
     }holder.replaceChildren(grid);
   }
   try{if(!window.katex)await new Promise((resolve,reject)=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js';s.onload=resolve;s.onerror=reject;document.head.appendChild(s);setTimeout(reject,12000)});
-  for(const el of missing){try{const holder=document.createElement('span');holder.innerHTML=window.katex.renderToString(el.dataset.tex,{displayMode:el.dataset.display==='true',output:'mathml',throwOnError:true});holder.querySelectorAll('annotation').forEach(a=>a.remove());if(el.dataset.display==='true')alignFallback(holder,el.dataset.tex);el.replaceWith(...holder.childNodes)}catch(_){el.textContent='Equation could not be rendered. Check the LaTeX source.'}}
+  for(const el of missing){try{const holder=document.createElement('span');holder.innerHTML=window.katex.renderToString(el.dataset.tex,{displayMode:el.dataset.display==='true',output:'mathml',throwOnError:true});holder.querySelectorAll('annotation').forEach(a=>a.remove());normalizeVariants(holder);if(el.dataset.display==='true')alignFallback(holder,el.dataset.tex);el.replaceWith(...holder.childNodes)}catch(_){el.textContent='Equation could not be rendered. Check the LaTeX source.'}}
   }catch(_){missing.forEach(el=>el.textContent='Equation rendering is temporarily unavailable.');}
 })();
 </script>
@@ -293,6 +310,7 @@ function switchMode(m,save=true){if(active)finish(active);mode=m;root.dataset.wa
 instantBtn.addEventListener('click',()=>{if(mode!=='instant')switchMode('instant')});liveBtn.addEventListener('click',()=>{if(mode!=='live')switchMode('live')});pauseBtn.addEventListener('click',()=>{if(!active)return;paused=!paused;controls();if(paused){cancelAnimationFrame(raf);raf=0;announce('Paused. Resume when ready.')}else{last=0;announce('Walkthrough resumed.');raf=requestAnimationFrame(tick)}});pace.addEventListener('change',()=>store('ambc-guide:walkthrough-pace',pace.value));
 document.querySelectorAll('.step-nav a').forEach(a=>a.addEventListener('click',e=>{const s=document.getElementById(a.hash.slice(1));if(s){e.preventDefault();navigate(s);history.replaceState(null,'',a.hash)}}));
 document.addEventListener('ambc-reveal-step',e=>{const s=steps.find(v=>v.id===e.detail);if(s){manualUntil=Date.now()+1200;finish(s)}});
+document.getElementById('guide').addEventListener('click',e=>{const ref=e.target.closest('[data-eqref]');if(!ref)return;const target=document.getElementById('eq-'+ref.dataset.eqref);if(!target)return;e.preventDefault();const step=target.closest('.step');if(step&&mode==='live'&&!states.get(step).done)finish(step);const proof=target.closest('details');if(proof)proof.open=true;manualUntil=Date.now()+1200;target.scrollIntoView({block:'start',behavior:reduce.matches?'auto':'smooth'});history.replaceState(null,'','#'+target.id)});
 let pending=false;window.addEventListener('scroll',()=>{if(pending)return;pending=true;requestAnimationFrame(()=>{pending=false;if(mode!=='live'||Date.now()<manualUntil||paused)return;const top=header.getBoundingClientRect().height;const current=steps.filter(s=>s.getBoundingClientRect().top<=Math.max(top+30,innerHeight*.38)&&s.getBoundingClientRect().bottom>top).pop();if(current)launch(current)})},{passive:true});
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&active&&!paused){paused=true;cancelAnimationFrame(raf);raf=0;controls();announce('Walkthrough paused while this tab was hidden.')}});
 switchMode(mode,false);
