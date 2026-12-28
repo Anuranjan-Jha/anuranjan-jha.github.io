@@ -170,7 +170,9 @@ def main():
         if doi==EUCNC:
             try:
                 make_video(dest)
-                video='<video class="video" controls preload="none" playsinline poster="poster.jpg" aria-label="Captioned technical explanation"><source src="explainer.mp4" type="video/mp4">See the transcript below.</video>'
+                # Preserve the filenames while refreshing cached media when notation changes.
+                media_rev=hashlib.sha256((dest/'explainer.mp4').read_bytes()).hexdigest()[:12]
+                video='<video class="video" controls preload="none" playsinline poster="poster.jpg?v='+media_rev+'" aria-label="Captioned technical explanation"><source src="explainer.mp4?v='+media_rev+'" type="video/mp4">See the transcript below.</video>' 
             except (OSError,RuntimeError,ImportError,ValueError) as exc:
                 print(f'::warning::Optional explainer video unavailable: {type(exc).__name__}. Transcript remains available.')
                 for name in ('explainer.mp4','poster.jpg'):
