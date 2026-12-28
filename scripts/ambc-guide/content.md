@@ -12,7 +12,7 @@ $$
 - \(d\): Tag symbol; \(d=0\) denotes ideal nonreflection and \(d=1\) denotes reflection.
 - \(\zeta\): Dimensionless complex reflection coefficient.
 - \(w[n]\): Independent additive proper complex Gaussian noise with variance \(\sigma^2>0\).
-- \(\mathbf y=[y[1],\ldots,y[N]]^{\mathsf T}\): Received-signal column vector obtained by stacking all \(N\) samples. With \(\mathbf s=[s[1],\ldots,s[N]]^{\mathsf T}\) and \(\mathbf w=[w[1],\ldots,w[N]]^{\mathsf T}\), all three vectors belong to \(\mathbb C^{N\times1}\), and \(\mathbf y=(h_{\mathrm{sr}}+\zeta d h_{\mathrm{st}}h_{\mathrm{tr}})\mathbf s+\mathbf w\).
+- \(\mathbf y=[y[1],\ldots,y[N]]^{\mathrm{T}}\): Received-signal column vector obtained using the ordinary transpose (without conjugation) to stack all \(N\) samples. With \(\mathbf s=[s[1],\ldots,s[N]]^{\mathrm{T}}\) and \(\mathbf w=[w[1],\ldots,w[N]]^{\mathrm{T}}\), all three vectors belong to \(\mathbb C^{N\times1}\), and \(\mathbf y=(h_{\mathrm{sr}}+\zeta d h_{\mathrm{st}}h_{\mathrm{tr}})\mathbf s+\mathbf w\).
 ### Interpretation
 The reflected component is a scaled version of the incident RF signal, not an independent waveform. Consequently, the direct and backscattered components combine coherently at the reader.
 
@@ -34,7 +34,7 @@ $$
 - \(h_i\): Effective scalar channel under \(\mathcal H_i\).
 - \(v_i\): Conditional received power \(\mathbb E[|y[n]|^2\mid\mathcal H_i]\). Each real quadrature has variance \(v_i/2\).
 ### Proof
-The conditional mean is zero. Since the source and noise are independent and zero mean, the mixed expectation vanishes. Thus,
+The conditional mean is zero. Since the source and noise are independent and zero mean, the mixed expectation involving the conjugated noise sample vanishes. Thus,
 $$
 \begin{aligned}
 \mathbb E[|y[n]|^2\mid\mathcal H_i]&=|h_i|^2P_s+\sigma^2+2\Re\{h_i\mathbb E[s[n]w[n]^*]\}\\
@@ -48,7 +48,7 @@ The variance in \eqref{eq:conditional-variance}, together with proper Gaussianit
 Using the stacked observation vector \(\mathbf y\) and the conditional model in \eqref{eq:conditional-model}, the Neyman–Pearson (NP) detector maximizes the conditional detection probability subject to a prescribed false-alarm probability for these two simple hypotheses. The log-likelihood ratio (LLR) is monotonic in the energy statistic for unequal conditional variances:
 $$
 \begin{aligned}
-T(\mathbf y)&=\sum_{n=1}^{N}|y[n]|^2,\\
+T(\mathbf y)&=\sum_{n=1}^{N}|y[n]|^2=\mathbf y^{\mathrm{H}}\mathbf y,\\
 \ell(\mathbf y)&=\ln\frac{p(\mathbf y\mid\mathcal H_1)}{p(\mathbf y\mid\mathcal H_0)}\\
 &=N\ln\frac{v_0}{v_1}+\left(\frac1{v_0}-\frac1{v_1}\right)T(\mathbf y).
 \end{aligned}
@@ -126,7 +126,7 @@ For temporally correlated source samples, let \(\mathbf s\sim\mathcal{CN}(\mathb
 $$
 \begin{aligned}
 \mathbf C_{y\mid i}&=|h_i|^2\mathbf C_s+\sigma^2\mathbf I_N,\\
-T_{\mathrm o}(\mathbf y)&=\mathbf y^H\big(\mathbf C_{y\mid 0}^{-1}-\mathbf C_{y\mid 1}^{-1}\big)\mathbf y,\\
+T_{\mathrm o}(\mathbf y)&=\mathbf y^{\mathrm{H}}\big(\mathbf C_{y\mid 0}^{-1}-\mathbf C_{y\mid 1}^{-1}\big)\mathbf y,\\
 \ell(\mathbf y)&=\ln\frac{\det(\mathbf C_{y\mid 0})}{\det(\mathbf C_{y\mid 1})}+T_{\mathrm o}(\mathbf y).
 \end{aligned}
 \label{eq:correlated-llr}
@@ -134,13 +134,13 @@ $$
 - \(\mathbf C_s\in\mathbb C^{N\times N}\): Hermitian positive semidefinite source covariance matrix; off-diagonal entries describe temporal correlation.
 - \(\mathbf C_{y\mid i}\): Positive definite conditional covariance because \(\sigma^2>0\).
 - \(T_{\mathrm o}(\mathbf y)\): Dimensionless covariance-weighted quadratic form; it may be signed depending on the channel gains.
-- \(\mathbf y^H\): Hermitian transpose; the quadratic form is real because its weighting matrix is Hermitian.
+- \(\mathbf y^{\mathrm{H}}\): Hermitian transpose; the quadratic form is real because its weighting matrix is Hermitian.
 ### Proof
-The proper complex Gaussian density under \(\mathcal H_i\) has determinant normalization and exponent \(-\mathbf y^H\mathbf C_{y\mid i}^{-1}\mathbf y\). The LLR in \eqref{eq:correlated-llr} follows directly from the ratio of the two conditional densities. Since the two received covariance matrices are affine functions of the common source covariance, they share an orthonormal eigenbasis. Let \(\lambda_k\geq0\) denote the eigenvalues of \(\mathbf C_s\). Then,
+The proper complex Gaussian density under \(\mathcal H_i\) has determinant normalization and exponent \(-\mathbf y^{\mathrm{H}}\mathbf C_{y\mid i}^{-1}\mathbf y\). The LLR in \eqref{eq:correlated-llr} follows directly from the ratio of the two conditional densities. Since the two received covariance matrices are affine functions of the common source covariance, they share an orthonormal eigenbasis. Let \(\lambda_k\geq0\) denote the eigenvalues of \(\mathbf C_s\). Then,
 $$
 \begin{aligned}
-\mathbf C_s&=\mathbf U\operatorname{diag}(\lambda_1,\ldots,\lambda_N)\mathbf U^H,\\
-v_{i,k}&=|h_i|^2\lambda_k+\sigma^2,\qquad \widetilde{\mathbf y}=\mathbf U^H\mathbf y,\\
+\mathbf C_s&=\mathbf U\operatorname{diag}(\lambda_1,\ldots,\lambda_N)\mathbf U^{\mathrm{H}},\\
+v_{i,k}&=|h_i|^2\lambda_k+\sigma^2,\qquad \widetilde{\mathbf y}=\mathbf U^{\mathrm{H}}\mathbf y,\\
 T_{\mathrm o}(\mathbf y)&=\sum_{k=1}^{N}\left(\frac1{v_{0,k}}-\frac1{v_{1,k}}\right)|\widetilde y_k|^2.
 \end{aligned}
 \label{eq:eigenmode}
