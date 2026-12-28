@@ -283,7 +283,9 @@ def catalogue_reports():
                 date = dt.datetime.fromisoformat(cells[2]["date"].replace("Z", "+00:00")).astimezone(dt.timezone(dt.timedelta(hours=5, minutes=30))).date().isoformat()
             except ValueError:
                 pass
-        reports.append({"id": rid, "title": title, "authors": authors, "pdfs": sorted(set(pdfs)), "date": date,
+        paper_match = re.search(r"Associated paper date:\s*(\d{4}-\d{2}-\d{2})", cells[2]["text"])
+        paper_date = paper_match.group(1) if paper_match and valid_date(paper_match.group(1)) else ""
+        reports.append({"id": rid, "title": title, "authors": authors, "pdfs": sorted(set(pdfs)), "date": date, "paper_date": paper_date,
                         "path": "technical-reports/" + rid.lower() + "/"})
     # Never replace the known live catalogue with an empty or partial response.
     if not {"TR-001", "TR-002", "TR-003"}.issubset(seen):
@@ -339,7 +341,7 @@ def rss_items(news, records, reports):
         items.append(("Publication", r["title"], url, r["published_date"], r["venue"], url, True))
     for r in reports:
         url = SITE + r["path"]
-        items.append(("Technical report", r["title"], url, r["date"], r["id"] + " · " + r["authors"], url, True))
+        items.append(("Technical report", r["title"], url, r["date"], r["id"] + " · " + r["authors"] + (" · Associated paper date: " + r["paper_date"] if r["paper_date"] else ""), url, True))
     allowed = {"https://faculty.iitmandi.ac.in/~adarsh/", "https://infocomm.iitmandi.ac.in/announcements.html",
                "https://infocomm.iitmandi.ac.in/awards.html", SITE+"#news", SITE+"#awards", "https://www.linkedin.com/in/anuranjanjha/"}
     seen = set()
@@ -480,7 +482,7 @@ def discovery_pages(records, html):
     write_page("publications/", "Publications", "Verified publications by Anuranjan Jha, IIT Mandi.", '<p>Automatically maintained from verified ORCID and Crossref records.</p><ul>' + ''.join(pub_list) + '</ul>')
     for r in reports:
         paths.append(r["path"])
-        desc = r["id"] + (" · " + r["authors"] if r["authors"] else "") + (" · First archived: " + r["date"] if r["date"] else "")
+        desc = r["id"] + (" · " + r["authors"] if r["authors"] else "") + (" · Associated paper date: " + r["paper_date"] if r["paper_date"] else "") + (" · First archived: " + r["date"] if r["date"] else "")
         body = '<p>' + h(r["authors"]) + '</p><p class="muted">' + h(desc) + '</p><p>Technical report / supplementary material. An archive identifier is not a publication DOI.</p><ul>' + ''.join('<li>' + anchor(pdf, "PDF: " + unquote(urlsplit(pdf).path.rsplit("/", 1)[-1])) + '</li>' for pdf in r["pdfs"]) + '</ul><p>' + anchor(ARCHIVE, "Original report archive") + '</p>'
         write_page(r["path"], r["title"], desc, body)
         rep_list.append('<li>' + anchor(SITE + r["path"], r["id"] + ": " + r["title"]) + '<br><small>' + h(desc) + '</small></li>')
