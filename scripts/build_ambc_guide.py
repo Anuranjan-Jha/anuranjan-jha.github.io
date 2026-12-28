@@ -217,6 +217,39 @@ def append_once(path, marker, addition):
     return True
 
 
+
+def place_home_guide(path, full_link):
+    """Surface the optional guide once inside the relevant research card."""
+    if not path.is_file():
+        return False
+    text = path.read_text(encoding='utf-8')
+    # Remove only the exact previously generated homepage link, not user-authored
+    # links. If the card changes in the future, retain the previous placement.
+    legacy = '<p class="resource-links">'+full_link+'</p>\n    '
+    candidate = text.replace(legacy, '', 1)
+    cards = list(re.finditer(
+        r'(<article class="research-card">\s*<h3>Ambient backscatter communication</h3>.*?)(</article>)',
+        candidate, flags=re.S|re.I))
+    href_pattern = r'href=["\']'+re.escape(GUIDE)+r'["\']'
+    if len(cards) != 1:
+        if re.search(href_pattern, text):
+            return True
+        return append_once(path,'<div class="pub-list" id="publication-list">',legacy)
+    card = cards[0]
+    if GUIDE not in card.group(1):
+        # Preserve any unrelated user-authored links rather than adding duplicates.
+        if re.search(href_pattern, candidate):
+            print('::warning::Existing homepage guide link retained')
+            if candidate != text:
+                path.write_text(candidate,encoding='utf-8')
+            return True
+        addition = '<div class="item-links"><a href="'+GUIDE+'">AmBC detection fundamentals ↗</a></div>'
+        candidate = candidate[:card.start(2)]+addition+candidate[card.start(2):]
+    if candidate != text:
+        path.write_text(candidate,encoding='utf-8')
+    return True
+
+
 def publish_ambc_guide(out):
     """One independent educational page, included in the existing Pages build."""
     out=Path(out)
@@ -235,9 +268,9 @@ def publish_ambc_guide(out):
         append_once(catalogue,'</ul>',item)
     else:
         catalogue.write_text('<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Research Explainers | Anuranjan Jha</title></head><body><main><h1>Research explainers</h1><ul>'+item+'</ul><p><a href="/#publications">Return to publications</a></p></main></body></html>',encoding='utf-8')
-    # Home and publication links are inserted only into generated output, not into
-    # the synchronized source HTML. Existing URLs and publication metadata stay intact.
-    append_once(out/'index.html','<div class="pub-list" id="publication-list">','<p class="resource-links">'+link+'</p>\n    ')
+    # A single homepage link is placed in the AmBC research card; contextual
+    # links on the publication and explainer pages remain unchanged.
+    place_home_guide(out/'index.html',link)
     append_once(out/'publications'/'index.html','</main>','<p>'+link+'</p>')
     append_once(out/'research-explainers'/'eucnc-2025'/'index.html','</main>','<p>'+link+'</p>')
     # Add a link to the already-deployed EuCNC landing page if present.
