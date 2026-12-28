@@ -302,6 +302,63 @@ def tag_meta(name, text):
     return '<meta name="' + h(name, quote=True) + '" content="' + h(str(text), quote=True) + '">'
 
 
+# Apply a single rolling rule to every verified category on the generated catalogues.
+# No badge is stored in source data; expiration works even without a site rebuild.
+RECENT_BADGES_CSS = """ .news-new{display:inline-block;margin-left:.55em;padding:1px 5px;vertical-align:1px;border:1px solid #bf7827;border-radius:4px;background:#ffedbb;color:#8a3408;font:800 .65rem/1.35 system-ui,sans-serif;letter-spacing:.035em;white-space:nowrap;animation:news-new-blink .9s ease-in-out infinite}
+@keyframes news-new-blink{0%,100%{background:#ffedbb;border-color:#bf7827}50%{background:#fffaf0;border-color:#f0d9ac}}
+@media(prefers-reduced-motion:reduce){.news-new{animation:none!important}} """
+RECENT_BADGES_JS = r"""<script>
+(() => {
+  'use strict';
+  function recentEntries(rows, now = new Date()) {
+    const parts = Object.fromEntries(new Intl.DateTimeFormat('en-CA', {timeZone:'Asia/Kolkata',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(now).filter(p=>p.type!=='literal').map(p=>[p.type,p.value]));
+    const today = parts.year+'-'+parts.month+'-'+parts.day;
+    const year = Number(parts.year)-1;
+    const day = Math.min(Number(parts.day),new Date(Date.UTC(year,Number(parts.month),0)).getUTCDate());
+    const cutoff = String(year).padStart(4,'0')+'-'+parts.month+'-'+String(day).padStart(2,'0');
+    const marked = new Set(), counts = new Map();
+    for (const row of [...rows].sort((a,b)=>b.date.localeCompare(a.date)||a.title.localeCompare(b.title,'en'))) {
+      if (!/^\d{4}(?:-\d{2}(?:-\d{2})?)?$/.test(row.date)) continue;
+      const earliest = row.date.length===4?row.date+'-01-01':row.date.length===7?row.date+'-01':row.date;
+      const timestamp = Date.parse(earliest+'T00:00:00Z');
+      if (!Number.isFinite(timestamp)||new Date(timestamp).toISOString().slice(0,10)!==earliest||earliest<=cutoff||earliest>today||(counts.get(row.category)||0)>=3) continue;
+      counts.set(row.category,(counts.get(row.category)||0)+1);
+      marked.add(row);
+    }
+    return {today,marked};
+  }
+  const rows = [...document.querySelectorAll('[data-recent-category][data-recent-date]')].flatMap(node=>{
+    const target = node.querySelector('[data-recent-target]');
+    return target?[{category:node.dataset.recentCategory,date:node.dataset.recentDate,title:target.textContent.trim(),target}]:[];
+  });
+  if (!rows.length) return;
+  let renderedDay = '';
+  function refresh() {
+    const {today,marked} = recentEntries(rows);
+    if (today===renderedDay) return;
+    renderedDay = today;
+    for (const row of rows) {
+      row.target.querySelectorAll('.news-new').forEach(badge=>badge.remove());
+      if (!marked.has(row)) continue;
+      const badge = document.createElement('span');
+      badge.className = 'news-new';
+      badge.textContent = 'NEW';
+      row.target.append(badge);
+    }
+  }
+  refresh();
+  setInterval(refresh,60000);
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh();});
+})();
+</script>"""
+
+
+def recent_attrs(category, date):
+    """Only a verified record's original date can establish recency."""
+    date = valid_date(date)
+    return (' data-recent-category="' + h(category, quote=True) + '" data-recent-date="' + h(date, quote=True) + '"') if date else ""
+
+
 def write_page(path, title, description, body, meta=(), extra_style=""):
     url = SITE + path
     dest = OUT / path / "index.html"
@@ -313,8 +370,8 @@ def write_page(path, title, description, body, meta=(), extra_style=""):
                     + '<link rel="canonical" href="' + h(url, quote=True) + '">'
                     + '<link rel="alternate" type="application/rss+xml" title="Research updates" href="' + SITE + 'rss.xml">'
                     + ''.join(tag_meta(key, value) for key, value in meta if value)
-                    + '<style>' + style + extra_style + '</style></head><body><header><nav aria-label="Site navigation">' + nav + '</nav></header><main>'
-                    + '<h1>' + h(title) + '</h1>' + body + '</main><footer>' + anchor(SITE, "Academic homepage")
+                    + '<style>' + style + extra_style + RECENT_BADGES_CSS + '</style></head><body><header><nav aria-label="Site navigation">' + nav + '</nav></header><main>'
+                    + '<h1>' + h(title) + '</h1>' + body + (RECENT_BADGES_JS if 'data-recent-category=' in body else '') + '</main><footer>' + anchor(SITE, "Academic homepage")
                     + ' · Indian Institute of Technology Mandi</footer></body></html>\n', encoding="utf-8")
 
 
@@ -370,9 +427,9 @@ def write_research_updates(items, build_time):
     for category, title, url, date, desc, guid, permalink in items:
         when = ('<time datetime="' + h(date, quote=True) + '">' + h(date) + '</time>'
                 if valid_date(date) and len(date) in (7, 10) else h(date or "Date not reported"))
-        entries.append('<li class="research-entry" data-category="' + h(category, quote=True) + '">'
+        entries.append('<li class="research-entry" data-category="' + h(category, quote=True) + '"' + recent_attrs(category, date) + '>'
                        + '<div class="entry-meta"><span class="entry-kind">' + h(category) + '</span><span>' + when + '</span></div>'
-                       + '<h2>' + anchor(url, title) + '</h2><p>' + h(desc) + '</p></li>')
+                       + '<h2 data-recent-target>' + anchor(url, title) + '</h2><p>' + h(desc) + '</p></li>')
     feed = SITE + "rss.xml"
     stamp = build_time.strftime("%d %b %Y, %H:%M IST")
     body = ('<section class="updates-intro" aria-label="RSS subscription">'
@@ -509,14 +566,14 @@ def discovery_pages(records, html):
         meta = [("citation_title", r["title"]), *[("citation_author", a) for a in r["authors"]], ("citation_publication_date", date.replace("-", "/")), ("citation_doi", r["doi"]),
                 ("citation_journal_title" if r["type"] == "journal-article" else "citation_conference_title", r["venue"])]
         write_page(path, r["title"], desc, body, meta)
-        pub_list.append('<li>' + anchor(SITE + path, r["title"]) + '<br><small>' + h(desc) + '</small></li>')
+        pub_list.append('<li' + recent_attrs("Publication", date) + '><span data-recent-target>' + anchor(SITE + path, r["title"]) + '</span><br><small>' + h(desc) + '</small></li>')
     write_page("publications/", "Publications", "Verified publications by Anuranjan Jha, IIT Mandi.", '<p>Automatically maintained from verified ORCID and Crossref records.</p><ul>' + ''.join(pub_list) + '</ul>')
     for r in reports:
         paths.append(r["path"])
         desc = r["id"] + (" · " + r["authors"] if r["authors"] else "") + (" · Associated paper date: " + r["paper_date"] if r["paper_date"] else "") + (" · First archived: " + r["date"] if r["date"] else "")
         body = '<p>' + h(r["authors"]) + '</p><p class="muted">' + h(desc) + '</p><p>Technical report / supplementary material. An archive identifier is not a publication DOI.</p><ul>' + ''.join('<li>' + anchor(pdf, "PDF: " + unquote(urlsplit(pdf).path.rsplit("/", 1)[-1])) + '</li>' for pdf in r["pdfs"]) + '</ul><p>' + anchor(ARCHIVE, "Original report archive") + '</p>'
         write_page(r["path"], r["title"], desc, body)
-        rep_list.append('<li>' + anchor(SITE + r["path"], r["id"] + ": " + r["title"]) + '<br><small>' + h(desc) + '</small></li>')
+        rep_list.append('<li' + recent_attrs("Technical report", r["date"]) + '><span data-recent-target>' + anchor(SITE + r["path"], r["id"] + ": " + r["title"]) + '</span><br><small>' + h(desc) + '</small></li>')
     write_page("technical-reports/", "Technical reports", "Public technical reports and supplementary material by Anuranjan Jha and collaborators.", '<p>Automatically synchronized with the ' + anchor(ARCHIVE, "original report archive") + '. Existing PDF addresses are unchanged.</p><ul>' + ''.join(rep_list) + '</ul>')
     news_path = OUT / "research-news.json"
     if not news_path.is_file():
