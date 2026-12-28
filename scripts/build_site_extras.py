@@ -61,7 +61,8 @@ def public_code():
                     continue
                 items.append({"name": name, "url": url,
                               "description": " ".join(str(r.get("description") or "").split())[:240],
-                              "language": str(r.get("language") or "")[:40]})
+                              "language": str(r.get("language") or "")[:40],
+                              "paper_topics": sorted(t for t in (r.get("topics") or []) if isinstance(t, str) and re.fullmatch(r"paper-[0-9a-f]{20}", t))})
             if len(records) < 100:
                 break
         else:
@@ -147,7 +148,10 @@ def monitor_links(html, records, repos):
     parser = links_in(html)
     remote = set()
     local_missing = []
-    for href in parser.urls + [doi_url(r["doi"]) for r in records] + [r["url"] for r in repos]:
+    generated_links = [href for folder in ("publications", "technical-reports")
+                       for page in (OUT / folder).rglob("index.html")
+                       for href in links_in(page.read_text(encoding="utf-8")).urls]
+    for href in parser.urls + generated_links + [doi_url(r["doi"]) for r in records] + [r["url"] for r in repos]:
         if href.startswith(("mailto:", "tel:")):
             continue
         u = urlsplit(urljoin(SITE, href))
@@ -566,6 +570,151 @@ def report_robots(reports):
     return "\n".join(lines) + "\n"
 
 
+# Publication companion enhancements. All sources here are existing verified public
+# records. This is deliberately downstream of the publication and report release
+# gates; it never creates publications, changes report PDFs or registers DOIs.
+COMPANION_STYLE = """
+.companion-list{list-style:none;padding:0;margin:1.25rem 0}
+.companion-list>li{border-bottom:1px solid var(--acad-border,#dbe4e8);padding:1.1rem 0;margin:0}
+.companion-list [data-recent-target]{font-weight:650;line-height:1.5}
+.companion-actions{display:flex;align-items:center;flex-wrap:wrap;gap:.55rem;margin:1rem 0}
+.companion-actions>a,.companion-copy{display:inline-flex;align-items:center;min-height:40px;padding:7px 12px;border:1px solid var(--acad-border,#dbe4e8);border-radius:6px;background:var(--acad-surface,#fff);color:var(--acad-link,#07666f);font:600 .9rem/1.4 system-ui,sans-serif;text-decoration:none;cursor:pointer}
+.companion-actions>a:hover,.companion-copy:hover{border-color:var(--acad-link,#07666f);text-decoration:underline}
+.companion-block{padding:1rem 1.2rem;border:1px solid var(--acad-border,#dbe4e8);border-radius:8px;margin:1rem 0 1.5rem;background:var(--acad-surface,#fff)}
+.companion-block h2{margin-top:0}.companion-block li{margin-bottom:.5rem}
+.companion-copy[hidden],#research-code[hidden],.publication-metrics>div[hidden]{display:none!important}
+@media(max-width:600px){.companion-actions>a,.companion-copy{min-height:44px}.companion-block{padding:1rem}}
+@media(prefers-reduced-motion:reduce){.companion-actions>*{transition:none!important}}
+"""
+# These short scope statements paraphrase the already public paper titles and
+# research descriptions; they are not abstracts, performance claims or new results.
+PAPER_SCOPE = {
+    "10.1109/pimrc69400.2026.11711672": "Detection and reflecting-surface phase optimization for IRS-assisted ambient backscatter communication with a correlated ambient source.",
+    "10.1109/spcom71105.2026.11622949": "Signal detection in ambient backscatter communication with a multi-antenna tag-reader pair and a correlated ambient source.",
+    "10.1109/eucnc/6gsummit63408.2025.11036936": "Optimal detection for ambient backscatter communication with correlated RF source signals. The optional research companion illustrates covariance-aware likelihood-ratio detection and compares it with energy detection under explicitly stated illustrative assumptions.",
+    "10.1109/ants63515.2024.10898371": "Detection at a multi-antenna reader in ambient backscatter communication with a correlated RF source.",
+}
+COPY_CITATION = """<script>(()=>{const b=document.getElementById('companion-copy'),p=document.getElementById('companion-citation'),s=document.getElementById('companion-copy-status');if(!b||!p||!s)return;b.hidden=false;b.addEventListener('click',async()=>{try{await navigator.clipboard.writeText(p.textContent);s.textContent='BibTeX copied.';}catch(_){const r=document.createRange();r.selectNodeContents(p);const selection=window.getSelection();selection.removeAllRanges();selection.addRange(r);s.textContent='BibTeX selected. Copy the text using your keyboard.';}});})();</script>"""
+
+
+def companion_title(title):
+    return re.sub(r"\bsystems$", "system", " ".join(re.findall(r"[\w]+", title.casefold())))
+
+
+def companion_authors(authors):
+    if isinstance(authors, str):
+        authors = re.split(r"\s*,\s*|\s+and\s+", re.sub(r",\s*and\s+", ", ", authors))
+    return tuple(" ".join(re.findall(r"[\w]+", a.casefold())) for a in authors if a.strip())
+
+
+def companion_match(paper, report):
+    # No fuzzy title similarity or authorship inference. Only released catalogue
+    # records are passed here, and a known associated-paper date must agree.
+    date = report.get("paper_date", "")
+    return (bool(date) and date.startswith(paper["published_date"])
+            and companion_title(paper["title"]) == companion_title(report["title"])
+            and companion_authors(paper["authors"]) == companion_authors(report["authors"]))
+
+
+def companion_social(path, title, description, article=None):
+    url = SITE + path
+    values = {"og:title": title + " | Anuranjan Jha", "og:description": description,
+              "og:url": url, "og:type": "article" if article else "website",
+              "og:site_name": "Anuranjan Jha | Academic Homepage",
+              "og:image": "https://avatars.githubusercontent.com/u/94883810?v=4"}
+    tags = "".join('<meta property="' + key + '" content="' + h(value, quote=True) + '">' for key, value in values.items())
+    tags += "".join(tag_meta(key, value) for key, value in
+                    (("twitter:card", "summary"), ("twitter:title", values["og:title"]),
+                     ("twitter:description", description), ("twitter:image", values["og:image"])))
+    if article:
+        schema = {"@context": "https://schema.org", "@graph": [article]}
+        tags += '<script type="application/ld+json">' + json.dumps(schema, ensure_ascii=False).replace("<", "\\u003c") + '</script>'
+    return tags
+
+
+def enhance_companions(records, reports, html):
+    # Read only the public research-code feed already generated by public_code().
+    code = json.loads((RES / "research-code.json").read_text(encoding="utf-8"))
+    repos = code["repositories"] if code.get("status") == "checked" else []
+    if not repos:
+        html = html.replace('class="research-extras" id="research-code"', 'class="research-extras" id="research-code" hidden', 1)
+    # Preserve the verified count values and their existing asynchronous update.
+    # Empty categories return automatically when the next verified record arrives.
+    counts = {"total": len(records), "journal": sum(r["type"] == "journal-article" for r in records),
+              "conference": sum(r["type"] == "proceedings-article" for r in records)}
+    for kind, count in counts.items():
+        marker = '<div><strong id="metric-' + kind + '">—</strong>'
+        if marker in html:
+            html = html.replace(marker, '<div' + (' hidden' if kind != "total" and not count else '') +
+                                '><strong id="metric-' + kind + '">' + str(count) + '</strong>', 1)
+    html = html.replace("</head>", "<style>" + COMPANION_STYLE + "</style></head>", 1)
+
+    # Existing curated links are used as the authority for author-hosted paper
+    # PDFs and the reviewed explainer. Never label a technical report as the paper.
+    cards = {m.group(1).casefold(): m.group(0) for m in re.finditer(
+        r'<article class="publication"[^>]*\bdata-doi="([^"]+)"[^>]*>.*?</article>', html, re.S)}
+    for r in records:
+        path = publication_path(r["doi"])
+        paper_file = OUT / path / "index.html"
+        page = paper_file.read_text(encoding="utf-8")
+        card = cards.get(r["doi"].casefold(), "")
+        urls = links_in(card).urls
+        official = []
+        for url in urls:
+            parsed = urlsplit(url)
+            if parsed.scheme == "https" and parsed.hostname == "ieeexplore.ieee.org" and re.fullmatch(r"/document/\d+/?", parsed.path):
+                official.append((url, "IEEE Xplore"))
+            elif parsed.scheme == "https" and parsed.hostname == "faculty.iitmandi.ac.in" and parsed.path.startswith("/~adarsh/Publications/") and parsed.path.lower().endswith(".pdf"):
+                official.append((url, "Author-hosted paper PDF"))
+        related = [report for report in reports if companion_match(r, report)]
+        # An ambiguous match remains unlinked; a report can only be associated
+        # when exactly one paper and exactly one public report match.
+        related = [report for report in related if sum(companion_match(p, report) for p in records) == 1] if len(related) == 1 else []
+        resources = [(SITE + report["path"], report["id"] + " — Technical report") for report in related]
+        if r["doi"].casefold() == "10.1109/eucnc/6gsummit63408.2025.11036936" and Path("scripts/eucnc-2025-explainer.html").is_file():
+            resources.append((SITE + "research-explainers/eucnc-2025/", "Optional research explainer"))
+        topic = "paper-" + path.strip("/").rsplit("/", 1)[-1][2:]
+        resources.extend((repo["url"], "Research code: " + repo["name"]) for repo in repos
+                         if topic in repo.get("paper_topics", []))
+        scope = PAPER_SCOPE.get(r["doi"].casefold())
+        desc = ", ".join(r["authors"]) + " · " + r["venue"] + " · " + r["published_date"]
+        detail = '<div class="companion-actions">' + "".join(anchor(u, label) for u, label in official) + '</div>' if official else ""
+        if scope:
+            detail += '<section class="companion-block"><h2>Research scope</h2><p>' + h(scope) + '</p></section>'
+        if resources:
+            detail += '<section class="companion-block"><h2>Related research resources</h2><ul>' + "".join('<li>' + anchor(u, label) + '</li>' for u, label in resources) + '</ul></section>'
+        detail += '<div class="companion-actions"><a href="' + SITE + 'publications/">All publications</a><button class="companion-copy" id="companion-copy" type="button" hidden>Copy BibTeX</button><span id="companion-copy-status" role="status"></span></div>'
+        page = page.replace('<h2>BibTeX</h2><pre>', detail + '<h2>BibTeX</h2><pre id="companion-citation">', 1)
+        article = scholarly_metadata([r])["@graph"][-1]
+        article["mainEntityOfPage"] = SITE + path
+        page = page.replace("</head>", companion_social(path, r["title"], desc, article) + "<style>" + COMPANION_STYLE + "</style></head>", 1)
+        page = page.replace("</main>", COPY_CITATION + "</main>", 1)
+        paper_file.write_text(page, encoding="utf-8")
+        # Make individual canonical landing pages reachable from the home cards.
+        if card and SITE + path not in card:
+            changed = card.replace('<div class="item-links">', '<div class="item-links">' + anchor(SITE + path, "Publication details ↗"), 1)
+            html = html.replace(card, changed, 1)
+    for report in reports:
+        path = report["path"]
+        file = OUT / path / "index.html"
+        page = file.read_text(encoding="utf-8")
+        matching = [r for r in records if companion_match(r, report)]
+        if len(matching) == 1 and sum(companion_match(matching[0], other) for other in reports) == 1:
+            r = matching[0]
+            detail = '<section class="companion-block"><h2>Associated published paper</h2><p>' + anchor(SITE + publication_path(r["doi"]), r["title"]) + '</p><p>' + anchor(doi_url(r["doi"]), "Publisher record / existing DOI") + '</p></section>'
+            page = page.replace("</main>", detail + "</main>", 1)
+        desc = report["id"] + " · " + report["authors"] + " · Technical report"
+        page = page.replace("</head>", companion_social(path, report["title"], desc) + "<style>" + COMPANION_STYLE + "</style></head>", 1)
+        file.write_text(page, encoding="utf-8")
+    for path, title, desc in (("publications/", "Publications", "Verified publications by Anuranjan Jha, IIT Mandi."),
+                               ("technical-reports/", "Technical reports", "Public technical reports by Anuranjan Jha and collaborators.")):
+        file = OUT / path / "index.html"
+        page = file.read_text(encoding="utf-8").replace("<ul><li", '<ul class="companion-list"><li', 1)
+        page = page.replace("</head>", companion_social(path, title, desc) + "<style>" + COMPANION_STYLE + "</style></head>", 1)
+        file.write_text(page, encoding="utf-8")
+    return html
+
+
 def discovery_pages(records, html):
     reports = catalogue_reports()
     (OUT / "robots.txt").write_text(report_robots(reports), encoding="utf-8")
@@ -654,7 +803,7 @@ def discovery_pages(records, html):
     html = html.replace('</div></footer>', footer + '</div></footer>', 1)
     html = html.replace('</head>', '<link rel="alternate" type="application/rss+xml" title="Research updates" href="/rss.xml">\n</head>', 1)
     print(f"Discovery: {len(records)} publication pages, {len(reports)} report pages, {len(items)} RSS items and {len(urls)} sitemap URLs.")
-    return html
+    return enhance_companions(records, reports, html)
 
 
 # IndexNow is a public site-ownership proof, not an account credential.
