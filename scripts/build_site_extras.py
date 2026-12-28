@@ -544,8 +544,31 @@ def static_reports(html, reports):
     return html[:start] + "\n      " + "\n      ".join(cards) + "\n    " + html[end:]
 
 
+def report_robots(reports):
+    """Keep only reserved, unpublished report folders off respecting crawlers.
+
+    The public catalogue receives these records only after the verified publication
+    gate releases the genuine PDF and associated paper date. Never infer release
+    from a reachable PDF URL: an unlisted PDF may already be accessible.
+    """
+    reserved = {"TR-001": "WCL.pdf", "TR-004": "WCL-NCAS.pdf"}
+    by_id = {r["id"]: r for r in reports}
+    lines = ["User-agent: *", "Allow: /"]
+    for ident, filename in reserved.items():
+        report = by_id.get(ident, {})
+        path = "/reports/" + ident.lower() + "/"
+        published = (len(report.get("paper_date") or "") == 10
+                     and bool(valid_date(report["paper_date"]))
+                     and SITE.rstrip("/") + path + filename in report.get("pdfs", []))
+        if not published:
+            lines.append("Disallow: " + path)
+    lines.extend(["Sitemap: " + SITE + "sitemap.xml", "Sitemap: " + SITE + "sitemap.txt"])
+    return "\n".join(lines) + "\n"
+
+
 def discovery_pages(records, html):
     reports = catalogue_reports()
+    (OUT / "robots.txt").write_text(report_robots(reports), encoding="utf-8")
     html = static_reports(html, reports)
     # Remove obsolete generated report detail pages from the build output only.
     allowed = {r["id"].lower() for r in reports}
@@ -760,7 +783,6 @@ def main():
     html = static_publications(html, records)
     html = discovery_pages(records, html)
     index.write_text(html, encoding="utf-8")
-    (OUT / "robots.txt").write_text("User-agent: *\nAllow: /\nSitemap: " + SITE + "sitemap.xml\nSitemap: " + SITE + "sitemap.txt\n", encoding="utf-8")
     monitor_links(html, records, code["repositories"])
     indexnow_notifications()
     if hashlib.sha256(cv.read_bytes()).hexdigest() != cv_hash:
