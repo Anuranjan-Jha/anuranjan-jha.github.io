@@ -1,6 +1,7 @@
 """Build the separately editable AmBC reading guide; no external calls at build time."""
 import json
 import re
+import xml.etree.ElementTree as ET
 from html import escape
 from pathlib import Path
 
@@ -44,6 +45,39 @@ def math_expressions(source):
     return sorted({('display', m.group(1).strip()) for m in re.finditer(r'^\$\$\s*\n(.*?)\n\$\$\s*$', source, flags=re.M|re.S)} | {('inline',m.group(1)) for m in re.finditer(r'\\\((.*?)\\\)',source,flags=re.S)})
 
 
+
+def aligned_markup(tex, markup):
+    """Use an HTML grid for top-level LaTeX aligned environments.
+
+    Chromium's native MathML table renderer can ignore columnalign, so
+    relations drift between rows. Isolate each cell as display-style MathML
+    and let CSS share right/left column tracks. Nested matrices stay intact.
+    """
+    if not tex.strip().startswith(r"\begin{aligned}") or not tex.strip().endswith(r"\end{aligned}"):
+        return markup
+    ns = "{http://www.w3.org/1998/Math/MathML}"
+    try:
+        table = ET.fromstring(markup).find(f"{ns}math/{ns}semantics/{ns}mtable")
+        if table is None:
+            return markup
+        rows = [list(row.findall(ns+"mtd")) for row in table.findall(ns+"mtr")]
+        columns = len(rows[0]) if rows else 0
+        if columns < 2 or any(len(row) != columns for row in rows):
+            return markup
+        parts = []
+        for row in rows:
+            for j, cell in enumerate(row):
+                # Serialize MathML without namespace prefixes; HTML switches to
+                # the actual MathML namespace at the outer math element.
+                for child in cell.iter():
+                    child.tag = child.tag.removeprefix(ns)
+                inner = ''.join(ET.tostring(c, encoding='unicode') for c in cell)
+                side = 'right' if j % 2 == 0 else 'left'
+                parts.append(f'<div class="math-align-cell {side}"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block">{inner}</math></div>')
+        return '<div class="math-align-grid" role="group" aria-label="Aligned equations" style="--math-columns:'+str(columns)+'">'+''.join(parts)+'</div>'
+    except (ET.ParseError, ValueError):
+        return markup
+
 def render_page(source, template, cache):
     eq = 0
     def math(tex, display=False):
@@ -53,7 +87,7 @@ def render_page(source, template, cache):
             # New/edited equations are rendered in the browser. Never show raw TeX.
             markup = '<span class="math-fallback" data-tex="'+escape(tex,quote=True)+'" data-display="'+str(display).lower()+'" aria-label="Mathematical expression">Rendering equation…</span>'
         if display:
-            return '<div class="math-display">'+markup+'</div>'
+            return '<div class="math-display">'+aligned_markup(tex,markup)+'</div>'
         return '<span class="math-inline">'+markup+'</span>'
     def inline(s):
         pieces = re.split(r'(\\\(.*?\\\))',s,flags=re.S)
@@ -82,7 +116,7 @@ def render_page(source, template, cache):
         nav.append('<li><a href="#'+slug+'">'+roman+'. '+escape(title)+'</a></li>')
         introhtml=prose(intro,'intro-'+slug)
         main = numbered(tex, True)
-        lines = ''.join('<li id="comment-'+slug+'-'+str(j)+'" data-annotatable><span class="line-original"><span class="comment-slash" aria-hidden="true">//</span> '+inline(c)+'</span></li>' for j,c in enumerate(comments,1))
+        lines = ''.join('<li id="comment-'+slug+'-'+str(j)+'" data-annotatable><span class="line-original">'+inline(c)+'</span></li>' for j,c in enumerate(comments,1))
         card='<div class="equation-card"><div class="card-bar"><span>Equation ('+str(eq)+')</span>'+copy(tex)+'</div>'+main+'<div class="breakdown"><div class="breakdown-title">Notation and interpretation</div><ul>'+lines+'</ul></div></div>'
         more=[]
         for j,(heading,body) in enumerate(extras,1):

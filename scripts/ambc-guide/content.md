@@ -11,6 +11,7 @@ $$
 - \(d\): Tag symbol; \(d=0\) denotes ideal nonreflection and \(d=1\) denotes reflection.
 - \(\zeta\): Dimensionless complex reflection coefficient.
 - \(w[n]\): Independent additive proper complex Gaussian noise with variance \(\sigma^2>0\).
+- \(\mathbf y=[y[1],\ldots,y[N]]^{\mathsf T}\): Received-signal column vector obtained by stacking all \(N\) samples. With \(\mathbf s=[s[1],\ldots,s[N]]^{\mathsf T}\) and \(\mathbf w=[w[1],\ldots,w[N]]^{\mathsf T}\), all three vectors belong to \(\mathbb C^{N\times1}\), and \(\mathbf y=(h_{\mathrm{sr}}+\zeta d h_{\mathrm{st}}h_{\mathrm{tr}})\mathbf s+\mathbf w\).
 ### Interpretation
 The reflected component is a scaled version of the incident RF signal, not an independent waveform. Consequently, the direct and backscattered components combine coherently at the reader.
 
@@ -19,9 +20,11 @@ For the baseline model, the source and noise samples are mutually independent, i
 $$
 \begin{aligned}
 \mathcal H_i:\quad y[n]&=h_i s[n]+w[n],\quad i\in\{0,1\},\\
-s[n]&\sim\mathcal{CN}(0,P_s),\quad w[n]\sim\mathcal{CN}(0,\sigma^2),\\
+s[n]&\sim\mathcal{CN}(0,P_s),\\
+w[n]&\sim\mathcal{CN}(0,\sigma^2),\\
 y[n]\mid\mathcal H_i&\sim\mathcal{CN}(0,v_i),\\
-v_i&=|h_i|^2P_s+\sigma^2.
+v_i&=|h_i|^2P_s+\sigma^2,\\
+\mathbf y\mid\mathcal H_i&\sim\mathcal{CN}(\mathbf 0,v_i\mathbf I_N).
 \end{aligned}
 $$
 - \(\mathcal H_0\): Null hypothesis, corresponding to \(d=0\).

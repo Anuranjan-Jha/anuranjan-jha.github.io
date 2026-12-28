@@ -68,6 +68,12 @@ mark[data-annotation]{border-radius:2px;padding:1px 0;background:var(--blue);col
 @media(max-width:760px){.notes-panel{position:static;max-height:none}.breakdown li{font-size:.87rem}.numbered-equation{padding-right:7px;gap:4px}.equation-number{font-size:.82rem}.math-display{padding:13px 7px}.site-header .header-inner{flex-wrap:wrap}.header-right button{min-height:40px}}
 @media(prefers-reduced-motion:reduce){.live-cursor{animation:none}}@media print{.breakdown li.live-typing>.line-original{visibility:visible}.live-overlay{display:none!important}.supporting-copy{display:none}.numbered-equation{break-inside:avoid}.notes-panel{display:none!important}}
 
+
+/* Native MathML remains in each cell; CSS grid enforces common relation columns. */
+.math-align-grid{display:grid;grid-template-columns:repeat(var(--math-columns,2),max-content);column-gap:0;row-gap:.26em;align-items:baseline;width:max-content;margin-inline:auto;text-align:left}
+.math-display .math-align-cell{min-width:0;max-width:none;line-height:normal}.math-align-cell.right{justify-self:end}.math-align-cell.left{justify-self:start}.math-display .math-align-cell math{display:block;min-width:0;margin:0;width:max-content;max-width:none}
+.breakdown .comment-slash{display:none}
+
 </style>
 <script>(()=>{try{const saved=localStorage.getItem('academic-theme');document.documentElement.dataset.theme=saved==='dark'||saved==='light'?saved:(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light')}catch(_){document.documentElement.dataset.theme='light'}})();</script>
 </head>
@@ -96,8 +102,20 @@ mark[data-annotation]{border-radius:2px;padding:1px 0;background:var(--blue);col
 <script>
 window.ambcMathReady=(async()=>{
   const missing=[...document.querySelectorAll('.math-fallback')]; if(!missing.length)return;
+  function alignFallback(holder,tex){
+    if(!tex.trim().startsWith('\\begin{aligned}')||!tex.trim().endsWith('\\end{aligned}'))return;
+    const table=holder.querySelector('math > semantics > mtable');if(!table)return;
+    const rows=[...table.children].filter(r=>r.localName==='mtr').map(r=>[...r.children].filter(c=>c.localName==='mtd'));
+    const columns=rows[0]?.length||0;if(columns<2||rows.some(r=>r.length!==columns))return;
+    const grid=document.createElement('div');grid.className='math-align-grid';grid.setAttribute('role','group');grid.setAttribute('aria-label','Aligned equations');grid.style.setProperty('--math-columns',String(columns));
+    for(const row of rows)for(const [j,cell] of row.entries()){
+      const item=document.createElement('div');item.className='math-align-cell '+(j%2===0?'right':'left');
+      const m=document.createElementNS('http://www.w3.org/1998/Math/MathML','math');m.setAttribute('display','block');
+      for(const child of [...cell.childNodes])m.append(child.cloneNode(true));item.append(m);grid.append(item);
+    }holder.replaceChildren(grid);
+  }
   try{if(!window.katex)await new Promise((resolve,reject)=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js';s.onload=resolve;s.onerror=reject;document.head.appendChild(s);setTimeout(reject,12000)});
-  for(const el of missing){try{const holder=document.createElement('span');holder.innerHTML=window.katex.renderToString(el.dataset.tex,{displayMode:el.dataset.display==='true',output:'mathml',throwOnError:true});holder.querySelectorAll('annotation').forEach(a=>a.remove());el.replaceWith(...holder.childNodes)}catch(_){el.textContent='Equation could not be rendered. Check the LaTeX source.'}}
+  for(const el of missing){try{const holder=document.createElement('span');holder.innerHTML=window.katex.renderToString(el.dataset.tex,{displayMode:el.dataset.display==='true',output:'mathml',throwOnError:true});holder.querySelectorAll('annotation').forEach(a=>a.remove());if(el.dataset.display==='true')alignFallback(holder,el.dataset.tex);el.replaceWith(...holder.childNodes)}catch(_){el.textContent='Equation could not be rendered. Check the LaTeX source.'}}
   }catch(_){missing.forEach(el=>el.textContent='Equation rendering is temporarily unavailable.');}
 })();
 </script>
