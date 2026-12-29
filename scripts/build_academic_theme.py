@@ -81,8 +81,10 @@ CSS = r"""
 :root[data-theme] .markdown-body blockquote {color:var(--acad-muted);border-color:var(--acad-border)}
 :root[data-theme] .markdown-body :is(pre,code) {background:var(--acad-tint);color:var(--acad-text);border-color:var(--acad-border)}
 :root[data-theme] .academic-theme-toolbar {display:flex;justify-content:flex-end;margin:0 0 14px}
-:root[data-theme] button.academic-theme-toggle {width:auto;flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;white-space:nowrap;font:600 .82rem/1.4 system-ui,sans-serif;padding:7px 12px;border:1px solid var(--acad-border);border-radius:6px;cursor:pointer;color:var(--acad-link)}
+:root[data-theme] button.academic-theme-toggle {width:auto;flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap;font:600 .82rem/1.4 system-ui,sans-serif;padding:7px 12px;border:1px solid var(--acad-border);border-radius:6px;cursor:pointer;color:var(--acad-link)}
 :root[data-theme] button.academic-theme-toggle:hover {border-color:var(--acad-accent)}
+:root[data-theme] .academic-theme-toggle .theme-icon {font:500 1.18rem/1 system-ui,sans-serif;flex:none}
+:root[data-theme] .academic-theme-toggle .theme-name {line-height:1.2}
 :root[data-theme] body>header:not(.site-header) button.academic-theme-toggle {background:#1e394d;color:#e4f9f7;border-color:#577486}
 :root[data-theme] #academic-site-visits:not([hidden]) {background:var(--acad-surface)!important;color:var(--acad-text)!important;border-color:var(--acad-border)!important}
 
@@ -105,6 +107,8 @@ CSS = r"""
   :root[data-theme] nav.academic-mobile-nav .academic-nav-links>a {display:flex;align-items:center;min-height:44px;padding:8px 11px;border-radius:5px;text-decoration:none;font-size:.88rem;font-weight:600;color:var(--acad-link);white-space:normal;line-height:1.35}
   :root[data-theme] nav.academic-mobile-nav .academic-nav-links>a:hover {background:var(--acad-tint);color:var(--acad-link)}
   :root[data-theme] button.academic-mobile-menu,:root[data-theme] button.academic-theme-toggle {display:inline-flex;align-items:center;justify-content:center;width:auto;flex:0 0 auto;min-height:44px;white-space:nowrap;font:650 .76rem/1.2 system-ui,sans-serif;padding:8px 10px;border:1px solid var(--acad-border);border-radius:6px;background:var(--acad-surface);color:var(--acad-link);cursor:pointer}
+  :root[data-theme] button.academic-theme-toggle {min-width:44px;padding:8px}
+  :root[data-theme] .academic-theme-toggle .theme-name {display:none}
   :root[data-theme] body>header:not(.site-header) button.academic-mobile-menu,:root[data-theme] body>header:not(.site-header) button.academic-theme-toggle {background:#1e394d;color:#e4f9f7;border-color:#577486}
   :root[data-theme] :is(button,input:not([type="range"]):not([type="checkbox"]):not([type="radio"]),select) {max-width:100%;min-height:44px}
   :root[data-theme] :is(input[type="search"],input[type="text"],input[type="url"],select) {font-size:16px}
@@ -163,15 +167,19 @@ JS = r"""
 (() => {
   'use strict';
   const key = 'academic-theme', root = document.documentElement;
-  let mode = 'light', toggle;
+  let mode = 'light', toggle, themeIcon, themeName;
   try { if (localStorage.getItem(key) === 'dark') mode = 'dark'; } catch (_) {}
   root.dataset.theme = mode;
   function apply(next, persist = false) {
     mode = next === 'dark' ? 'dark' : 'light';
     root.dataset.theme = mode;
     if (toggle) {
-      toggle.textContent = mode === 'dark' ? 'Light mode' : 'Dark mode';
-      toggle.setAttribute('aria-label', 'Switch to ' + (mode === 'dark' ? 'light' : 'dark') + ' mode');
+      // Show the icon and label for the mode activated by the next click.
+      themeIcon.textContent = mode === 'dark' ? '☼' : '☾';
+      themeName.textContent = mode === 'dark' ? 'Light' : 'Dark';
+      const action = 'Switch to ' + (mode === 'dark' ? 'light' : 'dark') + ' mode';
+      toggle.setAttribute('aria-label', action);
+      toggle.title = action;
       toggle.setAttribute('aria-pressed', String(mode === 'dark'));
     }
     if (persist) { try { localStorage.setItem(key, mode); } catch (_) {} }
@@ -224,6 +232,13 @@ JS = r"""
       }
     }
     toggle.classList.add('academic-theme-toggle');
+    themeIcon = document.createElement('span');
+    themeIcon.className = 'theme-icon';
+    themeIcon.setAttribute('aria-hidden', 'true');
+    themeName = document.createElement('span');
+    themeName.className = 'theme-name';
+    themeName.setAttribute('aria-hidden', 'true');
+    toggle.replaceChildren(themeIcon, themeName);
     toggle.addEventListener('click', () => apply(mode === 'dark' ? 'light' : 'dark', true));
     apply(mode);
     setupMobileNavigation();
