@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Apply one accessible, persistent theme to generated academic HTML only."""
 import argparse
+from hashlib import sha256
 import re
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -248,7 +249,11 @@ JS = r"""
   window.addEventListener('storage', e => { if (e.key === key || e.key === null) apply(e.newValue); });
 })();
 """
-HEAD = '<link id="academic-theme-css" rel="stylesheet" href="/resources/academic-theme.css"><script id="academic-theme-js" src="/resources/academic-theme.js"></script>'
+# Content-derived versions keep browser caches synchronized with the deployed theme.
+# The original unversioned resource paths remain valid for the separate report archive.
+THEME_VERSION = sha256((CSS + JS).encode("utf-8")).hexdigest()[:12]
+HEAD = (f'<link id="academic-theme-css" rel="stylesheet" href="/resources/academic-theme.css?v={THEME_VERSION}">'
+        f'<script id="academic-theme-js" src="/resources/academic-theme.js?v={THEME_VERSION}"></script>')
 OLD_INIT = 'setupTheme();setupPublicationTools()'
 NEW_INIT = 'setupPublicationTools()'
 
