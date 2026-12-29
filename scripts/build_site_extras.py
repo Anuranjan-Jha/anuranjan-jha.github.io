@@ -567,6 +567,56 @@ def static_publications(html, records):
     return html[:start] + "\n      " + grouped + "\n    " + html[end:]
 
 
+def static_activity_years(html, current_year=None):
+    """Archive curated awards and talks in static HTML before the browser syncs.
+
+    The same two-calendar-year rule is used in assets/activity-years.js.
+    Keep the original card markup, dates and links verbatim.
+    """
+    if current_year is None:
+        current_year = dt.datetime.now(dt.timezone(dt.timedelta(hours=5, minutes=30))).year
+    configurations = (
+        ("award-years", '<div class="awards-grid">', "</div>", r'<article class="award"[^>]*>.*?</article>', "award"),
+        ("talk-years", '<ul class="timeline news-list">', "</ul>", r'<li data-news-date="[^"]+"[^>]*>.*?</li>|<li data-news-id="[^"]+"[^>]*>.*?</li>', "activity"),
+    )
+    for ident, body_start, body_end, card_pattern, unit in configurations:
+        opening = f'<div id="{ident}" class="activity-years">'
+        closing = f'</div><!-- /{ident} -->'
+        if html.count(opening) != 1 or html.count(closing) != 1:
+            raise ValueError(f"Unexpected year archive markers for {ident}")
+        start = html.index(opening) + len(opening)
+        end = html.index(closing, start)
+        body = html[start:end].strip()
+        if not body.startswith(body_start) or not body.endswith(body_end):
+            raise ValueError(f"Unexpected curated {unit} list")
+        inner = body[len(body_start):-len(body_end)]
+        cards = re.findall(card_pattern, inner, re.S)
+        if re.sub(card_pattern, "", inner, flags=re.S).strip():
+            raise ValueError(f"Unexpected non-card content in {ident}")
+        groups = {}
+        for card in cards:
+            match = re.search(r'\bdata-news-date="(\d{4})(?:-\d{2}(?:-\d{2})?)?"', card.partition(">")[0])
+            if not match:
+                raise ValueError(f"Missing dated {unit} card")
+            year = int(match.group(1))
+            date = re.search(r'\bdata-news-date="([^"]+)"', card.partition(">")[0]).group(1)
+            groups.setdefault(year, []).append((date, card))
+        sections = []
+        for year, entries in sorted(groups.items(), reverse=True):
+            entries.sort(key=lambda entry: entry[0], reverse=True)
+            count = len(entries)
+            label = f"{count} " + (unit if count == 1 else ("awards" if unit == "award" else "activities"))
+            open_attr = " open" if current_year - 1 <= year <= current_year else ""
+            sections.append(
+                f'<details class="activity-year-group" data-activity-year="{year}"{open_attr}>'
+                f'<summary><span class="activity-year-title">{year}</span>'
+                f'<span class="activity-year-count">{label}</span></summary>'
+                + body_start + "".join(card for _, card in entries) + body_end + '</details>'
+            )
+        html = html[:start] + "\n".join(sections) + html[end:]
+    return html
+
+
 def static_reports(html, reports):
     """Build the no-JavaScript report catalogue from the same cleared public records."""
     opening = '<div class="report-list" id="report-list">'
@@ -973,6 +1023,7 @@ def main():
     else:
         html = html.replace("</head>", schema_tag + "\n</head>", 1)
     html = static_publications(html, records)
+    html = static_activity_years(html)
     html = discovery_pages(records, html)
     index.write_text(html, encoding="utf-8")
     monitor_links(html, records, code["repositories"])

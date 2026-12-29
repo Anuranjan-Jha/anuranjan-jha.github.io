@@ -1,0 +1,55 @@
+/* Match the existing publication-year disclosures without changing card styles. */
+.news-year-column { min-width: 0; }
+#news-year-archive { margin-top: 10px; }
+.activity-years[hidden] { display: none !important; }
+.activity-year-group { border-bottom: 1px solid var(--line); min-width: 0; }
+.activity-year-group > summary {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 48px;
+  padding: 14px 12px;
+  list-style: none;
+  cursor: pointer;
+  background: var(--tint);
+  color: var(--teal-dark);
+  font-weight: 650;
+}
+.activity-year-group > summary::-webkit-details-marker { display: none; }
+.activity-year-group > summary:focus-visible {
+  outline: 2px solid var(--teal-dark);
+  outline-offset: -2px;
+}
+.activity-year-title { font-size: 1.12rem; }
+.activity-year-count {
+  margin-left: auto;
+  font-size: .83rem;
+  color: var(--muted);
+  font-weight: 600;
+}
+.activity-year-group > summary::after {
+  content: "";
+  width: 9px;
+  height: 9px;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: rotate(45deg);
+  margin: 0 3px 4px 4px;
+  flex: none;
+}
+.activity-year-group[open] > summary::after {
+  transform: rotate(225deg);
+  margin-top: 8px;
+}
+.activity-year-group > .awards-grid { padding: 14px 0; }
+.activity-year-group > .news-list { padding: 0; }
+#news-year-archive .activity-year-group > summary { background: var(--white); }
+#news-year-archive .recent-research {
+  padding: 12px 19px;
+  background: var(--white);
+}
+@media (max-width: 600px) {
+  .activity-year-group > summary { padding: 12px 8px; }
+  .activity-year-title { font-size: 1.05rem; }
+  #news-year-archive .recent-research { padding: 12px; }
+}
