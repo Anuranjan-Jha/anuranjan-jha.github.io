@@ -1,13 +1,13 @@
-# Research news, awards and talks: year archive
+# Research news and talks: year archive; awards: full grid
 
-The homepage uses Asia/Kolkata calendar years. The current and previous years remain visible; older items appear under their own expandable year. The display rolls forward each January. This is a presentation change, not a change to publication metadata or the NEW-badge age rule.
+Research news, talks and publications use Asia/Kolkata calendar years. The current and previous years remain visible; older items appear under their own expandable year. Awards are always displayed in a single responsive card grid in reverse chronological order, with no year dropdowns. The display rolls forward each January. This is a presentation change, not a change to publication metadata or the NEW-badge age rule.
 
 ## Where to edit
 
 - [index.html](../index.html): hand-curated original cards, news scroller, verified feed validation, category filtering, merging and NEW badges.
-- [assets/activity-years.js](../assets/activity-years.js): reusable year grouping for awards and talks, separate research-news archive, default expansion and category-filter behavior.
-- [assets/activity-years.css](../assets/activity-years.css): disclosure styling, responsive layout, and theme colors.
-- [scripts/build_site_extras.py](../scripts/build_site_extras.py): `static_activity_years` groups the original curated award and talk cards for lightweight browsers and crawlers; the existing live sync adds verified records.
+- [assets/activity-years.js](../assets/activity-years.js): always-visible award-card layout, reusable year grouping for talks, separate research-news archive, default expansion and category-filter behavior.
+- [assets/activity-years.css](../assets/activity-years.css): award-card highlighting, disclosure styling, responsive layout, and theme colors.
+- [scripts/build_site_extras.py](../scripts/build_site_extras.py): `static_activity_years` sorts all award cards into a single grid and groups talk cards by year for lightweight browsers and crawlers; the existing live sync adds verified records.
 - [publication-year-archive.md](publication-year-archive.md): the corresponding rule for publications.
 
 The scrolling research-news feed contains only the recent two calendar years. It scrolls the original list once per cycle, then returns to the top; no duplicate list or hidden copy is created. Older news is outside the scroll loop. The homepage consolidates stable record IDs, equivalent DOI links, normalized duplicate headlines and unambiguous publication/presentation pairs. Distinct awards and events remain separate. Each entry retains its original factual headline and one compact line of date, category, source and, where relevant, a related paper or presentation link. The category selector continues to search all years; it opens matching archived years when a specific category is selected. Clearing the category filter restores previously opened archives. The full research updates and RSS page remains complete and unchanged.

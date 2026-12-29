@@ -568,10 +568,10 @@ def static_publications(html, records):
 
 
 def static_activity_years(html, current_year=None):
-    """Archive curated awards and talks in static HTML before the browser syncs.
+    """Keep all awards visible and archive older talks before the browser syncs.
 
-    The same two-calendar-year rule is used in assets/activity-years.js.
-    Keep the original card markup, dates and links verbatim.
+    Mirror the browser layout in assets/activity-years.js. Keep the original
+    card markup, dates and links verbatim, including media and source links.
     """
     if current_year is None:
         current_year = dt.datetime.now(dt.timezone(dt.timedelta(hours=5, minutes=30))).year
@@ -601,6 +601,14 @@ def static_activity_years(html, current_year=None):
             year = int(match.group(1))
             date = re.search(r'\bdata-news-date="([^"]+)"', card.partition(">")[0]).group(1)
             groups.setdefault(year, []).append((date, card))
+        if unit == "award":
+            # No year disclosures for awards: all years in one chronological grid.
+            entries = sorted(
+                (entry for group in groups.values() for entry in group),
+                key=lambda entry: entry[0], reverse=True,
+            )
+            html = html[:start] + body_start + "".join(card for _, card in entries) + body_end + html[end:]
+            continue
         sections = []
         for year, entries in sorted(groups.items(), reverse=True):
             entries.sort(key=lambda entry: entry[0], reverse=True)

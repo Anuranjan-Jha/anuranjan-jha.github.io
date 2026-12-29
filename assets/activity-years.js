@@ -1,6 +1,6 @@
-/* Year archives for research news, awards and talks.
+/* Research news and talk archives; always-visible awards.
    Edit this file to change browser behavior or activity-years.css for styling.
-   The static award/talk rule is mirrored in static_activity_years() in
+   The static award and talk layouts are mirrored in static_activity_years() in
    scripts/build_site_extras.py. Public metadata and NEW-tag logic are separate. */
 (() => {
   "use strict";
@@ -64,6 +64,15 @@
   // Cards remain original DOM nodes, preserving content, badges and event handlers.
   function groupCards(root, cards, type) {
     if (!root) return;
+    // Awards stay visible across all years, including records added by the live sync.
+    if (type === "awards") {
+      const grid = document.createElement("div");
+      grid.className = "awards-grid";
+      grid.append(...[...cards].sort((a, b) =>
+        String(b.dataset.newsDate || "").localeCompare(String(a.dataset.newsDate || ""))));
+      root.replaceChildren(grid);
+      return;
+    }
     let settings = states.get(root);
     const calendarYear = currentYearIST();
     const resetDefaults = !settings || settings.calendarYear !== calendarYear;
