@@ -209,12 +209,21 @@
       const doc=new DOMParser().parseFromString(source,'text/html');
       const table=Array.from(doc.querySelectorAll('table')).find(t=>{const heads=Array.from(t.querySelectorAll('th')).map(h=>normal(h.textContent).toLowerCase());return heads.includes('report id')&&heads.includes('files')&&heads.includes('concept doi');});
       if(!table)throw new Error('Catalogue table not found');
-      const frag=document.createDocumentFragment();let count=0;const reportLinks=new Map(), reportCards=[], reportBadgeEntries=[];
+      const frag=document.createDocumentFragment();let count=0;const reportLinks=new Map(), reportCards=[], reportBadgeEntries=[], seenReports=new Set();
       for(const row of table.querySelectorAll('tr')){
         const cells=row.querySelectorAll('td');if(cells.length!==4)continue;
-        const id=normal(cells[0].textContent);if(!/^TR-\d{3,}$/i.test(id))continue;
-        const pdfs=Array.from(cells[2].querySelectorAll('a')).map(a=>({url:safeUrl(a.getAttribute('href'),archiveUrl),label:normal(a.textContent)})).filter(x=>x.url&&x.url.origin===location.origin&&x.url.pathname.startsWith('/reports/')&&/\.pdf$/i.test(x.url.pathname));
+        const id=normal(cells[0].textContent).toUpperCase();if(!/^TR-\d{3,}$/.test(id))continue;
+        // Only catalogue-listed PDFs belonging to this report ID are eligible.
+        const pdfs=[], seenPdfs=new Set();
+        for(const a of cells[2].querySelectorAll('a')){
+          const url=safeUrl(a.getAttribute('href'),archiveUrl);
+          if(!url||url.origin!==location.origin||!url.pathname.startsWith('/reports/'+id.toLowerCase()+'/')||!/\.pdf$/i.test(url.pathname)||url.search||url.hash||seenPdfs.has(url.href))continue;
+          seenPdfs.add(url.href);pdfs.push({url,label:normal(a.textContent)});
+        }
         if(!pdfs.length)continue;
+        // Match the static builder: an ambiguous catalogue never replaces verified cards.
+        if(seenReports.has(id))throw new Error('Duplicate report ID: '+id);
+        seenReports.add(id);
         const title=normal(cells[1].textContent).replace(/^Technical Report:\s*/i,'');const sep=title.lastIndexOf(' — ');
         const archive=catalogueArchiveDate(cells[2]),card=el('article','report-card'),body=el('div'),heading=el('h3','',sep<0?title:title.slice(0,sep));card.append(el('div','report-id',id));body.append(heading);if(sep>=0)body.append(el('p','authors',title.slice(sep+3)));
         if(archive)reportBadgeEntries.push({category:'Report',date:archive.date,sortTime:archive.timestamp,sortOrder:Number(id.slice(3)),title:heading.textContent,target:heading});
@@ -222,6 +231,7 @@
         const details=safeUrl(cells[0].querySelector('a')?.getAttribute('href'),archiveUrl);if(details&&details.hostname==='github.com'&&details.pathname.toLowerCase().startsWith('/anuranjan-jha/reports/tree/'))links.append(link('Report details ↗',details.href));
         body.append(links);const doi=el('p','doi-status','Concept DOI: ');const d=cells[3].querySelector('a');const dUrl=d?safeUrl(d.getAttribute('href'),archiveUrl):null;if(dUrl&&dUrl.hostname==='doi.org')doi.append(link(normal(d.textContent),dUrl.href));else doi.append(document.createTextNode(normal(cells[3].textContent)||'Not yet registered'));const associated=normal(cells[2].textContent).match(/Associated paper date:\s*(\d{4}-\d{2}-\d{2})/);if(associated){const time=el('time','','Associated paper date: '+associated[1]);time.dateTime=associated[1];doi.append(document.createTextNode(' · '),time);}if(archive){const time=el('time','','First archived: '+archive.label);time.dateTime=archive.value;doi.append(document.createTextNode(' · '),time);}body.append(doi);card.append(body);reportCards.push({card,timestamp:archive?.timestamp??null,id});reportLinks.set(id,pdfs[0].url.href);count++;
       }
+      if(!['TR-002','TR-003'].every(id=>seenReports.has(id)))throw new Error('Public baseline reports missing');
       reportCards.sort((a,b)=>a.timestamp===null&&b.timestamp===null?0:(b.timestamp??-1)-(a.timestamp??-1)||Number(b.id.slice(3))-Number(a.id.slice(3))).forEach(r=>frag.append(r.card));
       if(!count)frag.append(el('p','source-status','No PDFs have been deposited in the report archive.'));
       document.getElementById('report-list').replaceChildren(frag);activateReportBadges(reportBadgeEntries);document.getElementById('report-dot').classList.add('active');document.getElementById('report-status').textContent='Live catalogue · '+count+' report'+(count===1?'':'s')+' · Synchronized with the report archive.';

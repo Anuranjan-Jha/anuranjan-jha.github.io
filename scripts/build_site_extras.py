@@ -505,6 +505,7 @@ def group_publications_by_year(cards, records, current_year=None):
         current_year = dt.datetime.now(ist).year
     dates = {r["doi"].casefold(): r["published_date"] for r in records}
     groups = {}
+    seen = set()
     for card in cards:
         tag = card.partition(">")[0]
         year_match = re.search(r'\bdata-year="(\d{4})"', tag)
@@ -512,7 +513,10 @@ def group_publications_by_year(cards, records, current_year=None):
         if not year_match or not doi_match:
             raise ValueError("Publication card must have a valid year and DOI")
         year = int(year_match.group(1))
-        doi = doi_match.group(1).casefold()
+        doi = doi_match.group(1).strip().casefold()
+        if doi in seen:
+            raise ValueError("Duplicate publication card DOI; preserving previous deployment")
+        seen.add(doi)
         groups.setdefault(year, []).append((dates.get(doi, str(year)), card))
 
     sections = []

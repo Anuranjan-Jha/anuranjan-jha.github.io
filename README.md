@@ -16,9 +16,9 @@ No manual publication edits on GitHub are required for DOI-linked journal and co
 ## Add or revise a technical report
 
 1. Open the [reports repository](https://github.com/Anuranjan-Jha/reports).
-2. Upload the PDF in the next unused numbered report folder (e.g., tr-004). Edit its README with the full title, authors and DOI status.
+2. Upload the PDF in the next unused numbered report folder (e.g., an unused tr-005 or later folder). Use the existing folder and filename for revisions, and never upload a withheld manuscript into the public catalogue. Edit its README with the full title, authors and DOI status.
 3. Commit to main. The report workflow rebuilds and deploys the catalogue.
-4. The homepage fetches the live report catalogue on each visit. No separate homepage edit is needed. Keep filenames fixed for revisions so previously shared file URLs continue working.
+4. The homepage fetches the live report catalogue on each visit. No separate homepage edit is needed. The dedicated publication and technical report pages, RSS and sitemap update on the next scheduled academic-site build. Keep filenames fixed for revisions so previously shared file URLs continue working. Each public report has one catalogue entry per report ID, even with multiple PDF links; duplicate or incomplete catalogue data preserves the last verified display. Separate genuinely distinct reports use separate IDs. The automatic publication-release gate for withheld reports is unchanged.
 
 ## Deployment and maintenance
 

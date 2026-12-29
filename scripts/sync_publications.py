@@ -7,7 +7,7 @@ import re
 import time
 from pathlib import Path
 from urllib.error import HTTPError, URLError
-from urllib.parse import quote, urlencode
+from urllib.parse import quote, unquote, urlencode, urlsplit
 from urllib.request import Request, urlopen
 
 ORCID = "0009-0007-7657-2389"
@@ -18,10 +18,19 @@ TYPES = {"journal-article", "proceedings-article"}
 
 
 def doi_key(value):
-    value = str(value or "").strip().lower()
-    for prefix in ("https://doi.org/", "http://doi.org/", "doi:"):
-        if value.startswith(prefix):
-            value = value[len(prefix):].strip()
+    """Canonical DOI identity; resolver links and bare DOI strings are aliases."""
+    value = str(value or "").strip()
+    if value.lower().startswith("doi:"):
+        value = value[4:].strip()
+    if value.lower().startswith(("https://", "http://")):
+        try:
+            resolver = urlsplit(value)
+        except ValueError:
+            return ""
+        if resolver.netloc.lower() not in {"doi.org", "dx.doi.org"}:
+            return ""
+        value = unquote(resolver.path.lstrip("/"))
+    value = value.lower()
     return value if re.fullmatch(r"10\.\d{4,9}/\S+", value) else ""
 
 
@@ -215,6 +224,15 @@ def self_test():
             "container-title": ["Example journal"], "published": {"date-parts": [[2026]]},
             "author": [{"given": "Anuranjan", "family": "Jha", "ORCID": "https://orcid.org/" + ORCID}]}
     assert normalize(base)["doi"] == "10.1234/test"
+    # Duplicate ORCID/Crossref records must resolve to a single DOI key.
+    aliases = ["10.1234/TEST", "doi:10.1234/test",
+               "https://doi.org/10.1234%2FTEST", "http://dx.doi.org/10.1234/test"]
+    duplicate_records = [normalize(dict(base, DOI=alias)) for alias in aliases]
+    assert all(entry is not None for entry in duplicate_records)
+    assert len({entry["doi"] for entry in duplicate_records}) == 1
+    assert doi_key("https://example.invalid/10.1234/test") == ""
+    distinct = normalize(dict(base, DOI="10.1234/other", type="proceedings-article"))
+    assert distinct and distinct["doi"] != duplicate_records[0]["doi"]
     name_only = dict(base, author=[{"given": "Anuranjan", "family": "Jha"}])
     assert normalize(name_only) is None
     assert normalize(name_only, on_orcid=True) is not None
