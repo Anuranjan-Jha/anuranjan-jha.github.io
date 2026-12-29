@@ -494,6 +494,43 @@ def write_research_updates(items, build_time):
     print(f"Research updates: {len(items)} feed entries rendered; RSS link preserved.")
 
 
+def group_publications_by_year(cards, records, current_year=None):
+    """Keep the current and preceding IST calendar years open; archive older years.
+
+    The card HTML is preserved, including existing titles, links and badges.
+    The browser's matching rule lives in assets/publication-years.js.
+    """
+    if current_year is None:
+        ist = dt.timezone(dt.timedelta(hours=5, minutes=30))
+        current_year = dt.datetime.now(ist).year
+    dates = {r["doi"].casefold(): r["published_date"] for r in records}
+    groups = {}
+    for card in cards:
+        tag = card.partition(">")[0]
+        year_match = re.search(r'\bdata-year="(\d{4})"', tag)
+        doi_match = re.search(r'\bdata-doi="([^"]+)"', tag)
+        if not year_match or not doi_match:
+            raise ValueError("Publication card must have a valid year and DOI")
+        year = int(year_match.group(1))
+        doi = doi_match.group(1).casefold()
+        groups.setdefault(year, []).append((dates.get(doi, str(year)), card))
+
+    sections = []
+    for year, entries in sorted(groups.items(), reverse=True):
+        entries.sort(key=lambda entry: entry[0], reverse=True)
+        count = len(entries)
+        open_attr = " open" if current_year - 1 <= year <= current_year else ""
+        label = f"{count} paper" + ("" if count == 1 else "s")
+        sections.append(
+            f'<details class="publication-year-group" data-publication-year="{year}"{open_attr}>'
+            f'<summary><span class="publication-year-title">{year}</span>'
+            f'<span class="publication-year-count">{label}</span></summary>'
+            '<div class="publication-year-items">' + "".join(card for _, card in entries)
+            + '</div></details>'
+        )
+    return "\n      ".join(sections)
+
+
 def static_publications(html, records):
     """Keep curated cards verbatim; prerender newly verified papers for no-JavaScript visitors."""
     opening = '<div class="pub-list" id="publication-list">'
@@ -519,9 +556,15 @@ def static_publications(html, records):
                      + authors + '</p><p class="venue-full">' + h(r["venue"]) + '</p><div class="item-links">'
                      + anchor(doi_url(doi), "DOI ↗") + anchor(SITE + publication_path(doi), "Publication details ↗")
                      + '</div></div></article>')
-    if not cards:
-        return html
-    return html[:start] + "\n      " + "\n      ".join(cards) + html[start:]
+    # The source index contains hand-editable, ungrouped cards. Wrap them only
+    # in the deployed HTML, so every future verified publication is grouped.
+    original = html[start:end]
+    card_pattern = r'<article class="publication"[^>]*>.*?</article>'
+    curated = re.findall(card_pattern, original, re.S)
+    if re.sub(card_pattern, "", original, flags=re.S).strip():
+        raise ValueError("Unexpected content inside the publication-card list")
+    grouped = group_publications_by_year(curated + cards, records)
+    return html[:start] + "\n      " + grouped + "\n    " + html[end:]
 
 
 def static_reports(html, reports):

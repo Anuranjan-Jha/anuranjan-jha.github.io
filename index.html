@@ -99,6 +99,7 @@
   ]
 }
   </script>
+  <link rel="stylesheet" href="/assets/publication-years.css">
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
@@ -167,6 +168,7 @@
   <section class="contact-section" id="contact"><div class="wrap contact-grid"><div><h2>Get in touch</h2><p>Open to academic collaboration and research opportunities in wireless communications, statistical signal processing, and mathematical optimization.</p><div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center"><a class="button" href="mailto:d20008@students.iitmandi.ac.in">d20008@students.iitmandi.ac.in ↗</a><a class="button" href="mailto:anuranjan055@gmail.com" aria-label="Personal email: anuranjan055@gmail.com">anuranjan055@gmail.com ↗</a></div><div class="contact-links"><a href="https://www.linkedin.com/in/anuranjanjha/"><span class="contact-profile-icon linkedin-mark" aria-hidden="true">in</span>LinkedIn</a><a href="https://orcid.org/0009-0007-7657-2389"><span class="contact-profile-icon orcid-mark" aria-hidden="true">iD</span>ORCID</a><a href="https://www.webofscience.com/wos/author/record/QWD-9941-2026"><span class="contact-profile-icon wos-mark" aria-hidden="true">WoS</span>Web of Science</a><a href="https://www.researchgate.net/profile/Anuranjan-Jha"><span class="contact-profile-icon rg-mark" aria-hidden="true">R<sup>G</sup></span>ResearchGate</a><a href="https://github.com/Anuranjan-Jha"><span class="contact-profile-icon github-mark" aria-hidden="true"><svg viewBox="0 0 24 24" width="15" height="15" focusable="false" fill="currentColor"><path d="M10.226 17.284c-2.965-.36-5.054-2.493-5.054-5.256 0-1.123.404-2.336 1.078-3.144-.292-.741-.247-2.314.09-2.965.898-.112 2.111.36 2.83 1.01.853-.269 1.752-.404 2.853-.404 1.1 0 1.999.135 2.807.382.696-.629 1.932-1.1 2.83-.988.315.606.36 2.179.067 2.942.72.854 1.101 2 1.101 3.167 0 2.763-2.089 4.852-5.098 5.234.763.494 1.28 1.572 1.28 2.807v2.336c0 .674.561 1.056 1.235.786 4.066-1.55 7.255-5.615 7.255-10.646C23.5 6.188 18.334 1 11.978 1 5.62 1 .5 6.188.5 12.545c0 4.986 3.167 9.12 7.435 10.669.606.225 1.19-.18 1.19-.786V20.63a2.9 2.9 0 0 1-1.078.224c-1.483 0-2.359-.808-2.987-2.313-.247-.607-.517-.966-1.034-1.033-.27-.023-.359-.135-.359-.27 0-.27.45-.471.898-.471.652 0 1.213.404 1.797 1.235.45.651.921.943 1.483.943.561 0 .92-.202 1.437-.719.382-.381.674-.718.944-.943"/></svg></span>GitHub</a></div></div><div class="contact-address"><strong>InfoComm Lab</strong>A18, North Campus<br>School of Computing and Electrical Engineering<br>Indian Institute of Technology Mandi<br>Himachal Pradesh, India – 175005<br><a href="https://scee.iitmandi.ac.in/">SCEE, IIT Mandi ↗</a></div></div></section>
 </main>
 <footer class="footer"><div class="wrap"><p>© <span id="year">2026</span> Anuranjan Jha · Academic homepage</p><p><a href="https://github.com/Anuranjan-Jha/anuranjan-jha.github.io">Website source</a> · <a href="https://sites.google.com/view/anuranjan-jha/">Original academic site</a></p></div></footer>
+<script src="/assets/publication-years.js"></script>
 <script>
   'use strict';
   // All imported text is rendered as textContent, never as executable HTML.
@@ -239,7 +241,7 @@
         const authors=el('p','authors');(Array.isArray(r.authors)?r.authors:[]).forEach((name,i)=>{if(i)authors.append(document.createTextNode(', '));authors.append(el(/^anuranjan\s+jha$/i.test(name)?'strong':'span','',name));});if(authors.textContent)body.append(authors);
         if(venue)body.append(el('p','venue-full',venue));const links=el('div','item-links');links.append(link('DOI ↗',url));body.append(links);article.append(meta,body);list.append(article);
       }
-      Array.from(list.children).sort((a,b)=>Number(b.dataset.year)-Number(a.dataset.year)).forEach(a=>list.append(a));
+      // syncPublicationTools() regroups new cards by year after the verified feed refresh.
       const sources=Object.entries(feed.sources||{}).map(([name,state])=>name+': '+(state==='ok'?'checked':'unavailable')).join(' · ');
       const checked=feed.checked_at?new Date(feed.checked_at).toLocaleDateString('en-IN',{dateStyle:'medium',timeZone:'Asia/Kolkata'}):'not yet checked';
       status.replaceChildren(document.createTextNode('Automatic publication sync · '+sources+' · Last check: '+checked+' · '),link('ORCID record','https://orcid.org/0009-0007-7657-2389'),document.createTextNode(' · '),link('Crossref','https://api.crossref.org/works?filter=orcid:0009-0007-7657-2389'));
@@ -440,7 +442,9 @@
       const match=words.every(w=>text.includes(w))&&(!year||card.dataset.year===year)&&(!type||card.dataset.pubType===type)&&(!topic||(topicPatterns[topic]||/$a/).test(paperTitle(card)));
       card.hidden=!match;if(match)count++;
     }
-    document.getElementById('publication-filter-status').textContent='Showing '+count+' of '+cards.length+' publication'+(cards.length===1?'':'s')+'.';
+    const filtered=Boolean(search||year||type||topic);
+    window.PublicationYears?.updateVisibility(document.getElementById('publication-list'),filtered);
+    document.getElementById('publication-filter-status').textContent=filtered?'Showing '+count+' of '+cards.length+' publication'+(cards.length===1?'':'s')+'.':cards.length+' publication'+(cards.length===1?'':'s')+' · grouped by year.';
     document.getElementById('pub-empty').hidden=count>0;
   }
   function buildResearchHighlights(){
@@ -453,7 +457,10 @@
   function syncPublicationTools(){
     const cards=publicationCards(),select=document.getElementById('publication-year'),chosen=select.value,years=[...new Set(cards.map(c=>c.dataset.year).filter(y=>/^\d{4}$/.test(y)))].sort((a,b)=>Number(b)-Number(a));
     const all=el('option','','All years');all.value='';select.replaceChildren(all);for(const y of years){const option=el('option','',y);option.value=y;select.append(option);}if(years.includes(chosen))select.value=chosen;
-    const list=document.getElementById('publication-list');cards.sort((a,b)=>{const ad=publicationCitations.get(uid(a.dataset.doi))?.date||a.dataset.year,bd=publicationCitations.get(uid(b.dataset.doi))?.date||b.dataset.year;return bd.localeCompare(ad);}).forEach(c=>list.append(c));
+    const list=document.getElementById('publication-list');
+    cards.sort((a,b)=>{const ad=publicationCitations.get(uid(a.dataset.doi))?.date||a.dataset.year,bd=publicationCitations.get(uid(b.dataset.doi))?.date||b.dataset.year;return bd.localeCompare(ad);});
+    // Move existing cards (including links and BibTeX handlers), never recreate them.
+    window.PublicationYears?.group(list,cards);
     for(const card of cards){
       const doi=uid(card.dataset.doi),r=publicationCitations.get(doi);if(!r||card.querySelector('.citation-copy'))continue;
       const links=card.querySelector('.item-links');if(!links)continue;
