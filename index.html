@@ -177,6 +177,7 @@
 <footer class="footer"><div class="wrap"><p>© <span id="year">2026</span> Anuranjan Jha · Academic homepage</p><p><a href="https://github.com/Anuranjan-Jha/anuranjan-jha.github.io">Website source</a> · <a href="https://sites.google.com/view/anuranjan-jha/">Original academic site</a></p></div></footer>
 <script src="/assets/publication-years.js"></script>
 <script src="/assets/activity-years.js?v=960e3d6ebf"></script>
+  <script src="/assets/award-cards.js?v=8255a3de41"></script>
 <script>
   'use strict';
   // All imported text is rendered as textContent, never as executable HTML.
@@ -375,8 +376,8 @@
     }
     return {today,marked};
   }
-  let activeSectionNews=null;
-  function syncAcademicNewsSections(rows){
+  let activeSectionNews=null, activeAwardRows=[];
+  function syncAcademicNewsSections(rows,awardRows=rows){
     const records=rows.filter(r=>typeof r.id==='string'&&/^[0-9a-f]{20}$/.test(r.id));
     const titleKey=s=>String(s||'').normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ').trim();
     const dateText=d=>{const p=d.split('-').map(Number);return p.length===1?d:new Date(Date.UTC(p[0],p[1]-1,p[2]||1)).toLocaleDateString('en-IN',{year:'numeric',month:'short',...(p.length===3?{day:'numeric'}:{}),timeZone:'UTC'});};
@@ -420,7 +421,38 @@
       if(window.ActivityYears)window.ActivityYears.groupCards(container,cards,kind==='Award'?'awards':'talks');
       else {const body=container.querySelector(kind==='Award'?'.awards-grid':'.news-list');if(body)body.append(...cards);}
     };
-    syncList(document.getElementById('award-years'),['Award','Achievement'],'Award');
+    // Keep the original news and talk grouping rules; awards have their own
+    // cross-source reconciliation because the same honor may use alternate titles.
+    const awardContainer=document.getElementById('award-years');
+    if(awardContainer&&window.AcademicAwards&&window.ActivityYears){
+      const curated=[...awardContainer.querySelectorAll('article.award[data-news-date]:not([data-award-auto])')];
+      const authored=curated.map(card=>{
+        card.querySelectorAll('.news-new').forEach(b=>b.remove());
+        return {id:card.dataset.newsId||'',date:card.dataset.newsDate,
+          title:card.dataset.newsTitle||card.querySelector('h3').textContent};
+      });
+      const verified=awardRows.filter(r=>['Award','Achievement'].includes(r.category)&&typeof r.id==='string'&&/^[0-9a-f]{20}$/.test(r.id));
+      const cards=window.AcademicAwards.reconcile(authored,verified).map(group=>{
+        if(group.curatedIndex!==null){
+          const card=curated[group.curatedIndex];
+          card.dataset.newsDate=group.date;
+          return card;
+        }
+        const r=group.record;
+        const card=el('article','award');
+        card.dataset.awardAuto='true';
+        card.dataset.newsId=r.id;card.dataset.newsDate=group.date;card.dataset.newsTitle=r.title;
+        const when=el('time','',dateText(group.date));when.dateTime=group.date;
+        const citation=el('p');citation.append(link(r.source,r.source_url));
+        card.append(when,el('h3','',r.title),citation);
+        return card;
+      });
+      mark(cards.map(card=>({category:'Award',date:card.dataset.newsDate,
+        title:card.dataset.newsTitle||card.querySelector('h3').textContent,target:card.querySelector('h3')})));
+      window.ActivityYears.groupCards(awardContainer,cards,'awards');
+    }else{
+      syncList(awardContainer,['Award','Achievement'],'Award');
+    }
     syncList(document.getElementById('talk-years'),['Talk','Conference'],'Talk');
   }
   async function refreshResearchNews(){
@@ -473,8 +505,8 @@
         resetLoop();
       };
       filter.disabled=false;filter.addEventListener('change',render);render();
-      activeSectionNews=rows;syncAcademicNewsSections(rows);
-      const refreshBadges=()=>{const next=getRecentNewsBadges(rows);if(next.today!==badgeState.today){badgeState=next;render();syncAcademicNewsSections(rows);}};
+      activeSectionNews=rows;activeAwardRows=validated.filter(r=>['Award','Achievement'].includes(r.category));syncAcademicNewsSections(rows,activeAwardRows);
+      const refreshBadges=()=>{const next=getRecentNewsBadges(rows);if(next.today!==badgeState.today){badgeState=next;render();syncAcademicNewsSections(rows,activeAwardRows);}};
       setInterval(refreshBadges,60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshBadges();});
       const checked=new Date(feed.checked_at);const date=Number.isNaN(checked.getTime())?'': ' · '+checked.toLocaleDateString('en-IN',{dateStyle:'medium',timeZone:'Asia/Kolkata'});
       const results=Object.values(feed.sources||{});status.textContent=results.length===3&&results.every(s=>s==='checked')?'Public sources checked daily'+date+'.':'Some source checks unavailable'+date+'. Previous verified items retained.';
@@ -549,7 +581,7 @@
     apply(saved?saved==='dark':pref.matches);toggle.addEventListener('click',()=>{saved=document.documentElement.dataset.theme==='dark'?'light':'dark';apply(saved==='dark');try{localStorage.setItem('academic-theme',saved);}catch{}});
     pref.addEventListener('change',()=>{if(!saved)apply(pref.matches);});
   }
-  document.getElementById('year').textContent=new Date().getFullYear();setupTheme();setupPublicationTools();window.ActivityYears?.initialize();refreshReports();refreshPublications().then(()=>{if(activeSectionNews)syncAcademicNewsSections(activeSectionNews);syncPublicationTools();});refreshAcademicResources();refreshResearchNews();refreshCitationTools();refreshPublicCode();
+  document.getElementById('year').textContent=new Date().getFullYear();setupTheme();setupPublicationTools();window.ActivityYears?.initialize();refreshReports();refreshPublications().then(()=>{if(activeSectionNews)syncAcademicNewsSections(activeSectionNews,activeAwardRows);syncPublicationTools();});refreshAcademicResources();refreshResearchNews();refreshCitationTools();refreshPublicCode();
 </script>
 </body>
 </html>

@@ -2,6 +2,10 @@
 
 Research news, talks and publications use Asia/Kolkata calendar years. The current and previous years remain visible; older items appear under their own expandable year. Awards are always displayed in a single responsive card grid in reverse chronological order, with no year dropdowns. The display rolls forward each January. This is a presentation change, not a change to publication metadata or the NEW-badge age rule.
 
+## Automatic award matching
+
+Awards are checked by the existing daily verified public news workflow. The Awards & Recognition section uses [assets/award-cards.js](../assets/award-cards.js) to reconcile records by stable ID, normalized title, award date and known conference aliases (including an unambiguous record that omits a venue). It retains original authored cards and displays newly verified awards with the same styling. Different award types, conference editions, and incompatible dates without a common named event are not merged; ambiguous year-only references do not create extra cards. This is a display rule only: underlying verified news records, publication/report sync, CV, RSS, and other archive rules are unchanged. Run `node scripts/test_award_cards.js` to check the matching behavior after edits.
+
 ## Where to edit
 
 - [index.html](../index.html): hand-curated original cards, news scroller, verified feed validation, category filtering, merging and NEW badges.
