@@ -6,6 +6,10 @@ Research news, talks and publications use Asia/Kolkata calendar years. The curre
 
 Awards are checked by the existing daily verified public news workflow. The Awards & Recognition section uses [assets/award-cards.js](../assets/award-cards.js) to reconcile records by stable ID, normalized title, award date and known conference aliases (including an unambiguous record that omits a venue). It retains original authored cards and displays newly verified awards with the same styling. Different award types, conference editions, and incompatible dates without a common named event are not merged; ambiguous year-only references do not create extra cards. This is a display rule only: underlying verified news records, publication/report sync, CV, RSS, and other archive rules are unchanged. Run `node scripts/test_award_cards.js` to check the matching behavior after edits.
 
+## Automatic activity matching
+
+The same daily verified public-news workflow checks completed talks, presentations and academic activities. [assets/academic-activities.js](../assets/academic-activities.js) consolidates stable IDs, date-compatible duplicate titles and explicit event aliases in the talk archive. A generic attendance listing does not become a separate entry when a corresponding verified presentation already exists; different specific talks, roles and conference editions are retained. The curated descriptions, links, recent-two-calendar-year archive, theme and one-year NEW-badge eligibility remain unchanged. Ambiguous generic listings are not treated as independently documented events. Run `node scripts/test_academic_activities.js` to check matching after edits.
+
 ## Where to edit
 
 - [index.html](../index.html): hand-curated original cards, news scroller, verified feed validation, category filtering, merging and NEW badges.

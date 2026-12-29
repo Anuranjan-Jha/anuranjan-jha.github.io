@@ -178,6 +178,7 @@
 <script src="/assets/publication-years.js"></script>
 <script src="/assets/activity-years.js?v=960e3d6ebf"></script>
   <script src="/assets/award-cards.js?v=8255a3de41"></script>
+  <script src="/assets/academic-activities.js?v=d3d7c38b01"></script>
 <script>
   'use strict';
   // All imported text is rendered as textContent, never as executable HTML.
@@ -376,8 +377,8 @@
     }
     return {today,marked};
   }
-  let activeSectionNews=null, activeAwardRows=[];
-  function syncAcademicNewsSections(rows,awardRows=rows){
+  let activeSectionNews=null, activeAwardRows=[], activeTalkRows=[];
+  function syncAcademicNewsSections(rows,awardRows=rows,talkRows=rows){
     const records=rows.filter(r=>typeof r.id==='string'&&/^[0-9a-f]{20}$/.test(r.id));
     const titleKey=s=>String(s||'').normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ').trim();
     const dateText=d=>{const p=d.split('-').map(Number);return p.length===1?d:new Date(Date.UTC(p[0],p[1]-1,p[2]||1)).toLocaleDateString('en-IN',{year:'numeric',month:'short',...(p.length===3?{day:'numeric'}:{}),timeZone:'UTC'});};
@@ -421,7 +422,7 @@
       if(window.ActivityYears)window.ActivityYears.groupCards(container,cards,kind==='Award'?'awards':'talks');
       else {const body=container.querySelector(kind==='Award'?'.awards-grid':'.news-list');if(body)body.append(...cards);}
     };
-    // Keep the original news and talk grouping rules; awards have their own
+    // Keep the original news grouping rules; awards have their own
     // cross-source reconciliation because the same honor may use alternate titles.
     const awardContainer=document.getElementById('award-years');
     if(awardContainer&&window.AcademicAwards&&window.ActivityYears){
@@ -453,7 +454,39 @@
     }else{
       syncList(awardContainer,['Award','Achievement'],'Award');
     }
-    syncList(document.getElementById('talk-years'),['Talk','Conference'],'Talk');
+    const talkContainer=document.getElementById('talk-years');
+    if(talkContainer&&window.AcademicActivities&&window.ActivityYears){
+      // Rebuild only automatically generated activity cards; authored cards keep
+      // their verified descriptions, conference-date links and original markup.
+      const curated=[...talkContainer.querySelectorAll('li[data-news-date]:not([data-activity-auto])')];
+      const authored=curated.map(card=>{
+        card.querySelectorAll('.news-new').forEach(b=>b.remove());
+        return {id:card.dataset.newsId||'',date:card.dataset.newsDate,
+          title:card.dataset.newsTitle||card.querySelector('div > strong').textContent};
+      });
+      const verified=talkRows.filter(r=>['Talk','Conference'].includes(r.category)&&typeof r.id==='string'&&/^[0-9a-f]{20}$/.test(r.id));
+      const cards=window.AcademicActivities.reconcile(authored,verified).map(group=>{
+        if(group.curatedIndex!==null){
+          const card=curated[group.curatedIndex];
+          card.dataset.newsDate=group.date;
+          return card;
+        }
+        const r=group.record;
+        const item=el('li');
+        item.dataset.activityAuto='true';
+        item.dataset.newsId=r.id;item.dataset.newsDate=group.date;item.dataset.newsTitle=r.title;
+        const when=el('time','',dateText(group.date));when.dateTime=group.date;
+        const citation=el('p');citation.append(link(r.source,r.source_url));
+        const content=el('div');content.append(el('strong','',r.title),citation);
+        item.append(when,content);
+        return item;
+      });
+      mark(cards.map(card=>({category:'Talk',date:card.dataset.newsDate,
+        title:card.dataset.newsTitle||card.querySelector('div > strong').textContent,target:card.querySelector('div > strong')})));
+      window.ActivityYears.groupCards(talkContainer,cards,'talks');
+    }else{
+      syncList(talkContainer,['Talk','Conference'],'Talk');
+    }
   }
   async function refreshResearchNews(){
     const filter=document.getElementById('news-filter'), status=document.getElementById('news-status'), list=document.getElementById('recent-research'), resetLoop=setupNewsLoop();
@@ -505,8 +538,8 @@
         resetLoop();
       };
       filter.disabled=false;filter.addEventListener('change',render);render();
-      activeSectionNews=rows;activeAwardRows=validated.filter(r=>['Award','Achievement'].includes(r.category));syncAcademicNewsSections(rows,activeAwardRows);
-      const refreshBadges=()=>{const next=getRecentNewsBadges(rows);if(next.today!==badgeState.today){badgeState=next;render();syncAcademicNewsSections(rows,activeAwardRows);}};
+      activeSectionNews=rows;activeAwardRows=validated.filter(r=>['Award','Achievement'].includes(r.category));activeTalkRows=validated.filter(r=>['Talk','Conference'].includes(r.category));syncAcademicNewsSections(rows,activeAwardRows,activeTalkRows);
+      const refreshBadges=()=>{const next=getRecentNewsBadges(rows);if(next.today!==badgeState.today){badgeState=next;render();syncAcademicNewsSections(rows,activeAwardRows,activeTalkRows);}};
       setInterval(refreshBadges,60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshBadges();});
       const checked=new Date(feed.checked_at);const date=Number.isNaN(checked.getTime())?'': ' · '+checked.toLocaleDateString('en-IN',{dateStyle:'medium',timeZone:'Asia/Kolkata'});
       const results=Object.values(feed.sources||{});status.textContent=results.length===3&&results.every(s=>s==='checked')?'Public sources checked daily'+date+'.':'Some source checks unavailable'+date+'. Previous verified items retained.';
@@ -581,7 +614,7 @@
     apply(saved?saved==='dark':pref.matches);toggle.addEventListener('click',()=>{saved=document.documentElement.dataset.theme==='dark'?'light':'dark';apply(saved==='dark');try{localStorage.setItem('academic-theme',saved);}catch{}});
     pref.addEventListener('change',()=>{if(!saved)apply(pref.matches);});
   }
-  document.getElementById('year').textContent=new Date().getFullYear();setupTheme();setupPublicationTools();window.ActivityYears?.initialize();refreshReports();refreshPublications().then(()=>{if(activeSectionNews)syncAcademicNewsSections(activeSectionNews,activeAwardRows);syncPublicationTools();});refreshAcademicResources();refreshResearchNews();refreshCitationTools();refreshPublicCode();
+  document.getElementById('year').textContent=new Date().getFullYear();setupTheme();setupPublicationTools();window.ActivityYears?.initialize();refreshReports();refreshPublications().then(()=>{if(activeSectionNews)syncAcademicNewsSections(activeSectionNews,activeAwardRows,activeTalkRows);syncPublicationTools();});refreshAcademicResources();refreshResearchNews();refreshCitationTools();refreshPublicCode();
 </script>
 </body>
 </html>
