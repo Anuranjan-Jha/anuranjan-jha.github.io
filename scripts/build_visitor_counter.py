@@ -84,8 +84,48 @@ def self_test() -> None:
         print('Privacy installer self-test passed: idempotence, preserved links and untouched PDF.')
 
 
+
+def public_visits(out: Path, code: str) -> None:
+    """Publish only aggregate data. Readers need no analytics connection."""
+    from urllib.request import urlopen
+
+    # Last verified live total before enabling public display.
+    total = 172
+    sources = ['https://anuranjan-jha.github.io/resources/site-visits.json']
+    code = code.strip().lower()
+    if re.fullmatch(r'[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?', code):
+        sources.append(f'https://{code}.goatcounter.com/counter/TOTAL.json')
+    for url in sources:
+        try:
+            with urlopen(url, timeout=10) as response:
+                data = json.loads(response.read(4096))
+            value = str(data['count'])
+            if re.fullmatch(r'[0-9][0-9,.\s]*', value):
+                total = max(total, int(re.sub(r'\D', '', value)))
+        except (OSError, ValueError, KeyError, TypeError) as exc:
+            print('Visit snapshot unavailable:', type(exc).__name__)
+    (out / 'resources/site-visits.json').write_text(json.dumps({'count': total}))
+    print('Public visit total:', total)
+    badge = f'''<style>
+#public-visits{{position:fixed;bottom:12px;right:12px;z-index:19;background:var(--acad-surface,#fff);color:var(--acad-text,#243449);border:1px solid var(--acad-border,#d6dce6);border-radius:8px;padding:7px 11px;font:12px/1.4 system-ui,sans-serif;box-shadow:0 2px 10px #0001}}
+body:has(#academic-site-visits:not([hidden])) #public-visits{{display:none}}
+@media(max-width:640px){{#public-visits{{position:static;margin:12px auto;width:max-content;max-width:95%}}}}
+@media print{{#public-visits{{display:none}}}}
+</style><aside id="public-visits" aria-label="Recorded website visits" title="Recorded visits as of the latest available site build. Only opt-in visits are counted.">Site visits: <strong>{total:,}</strong></aside>'''
+    for page in out.rglob('*.html'):
+        if page.is_symlink():
+            continue
+        html = page.read_text(encoding='utf-8')
+        if MARKER in html and 'id="public-visits"' not in html:
+            html = html.replace(MARKER, badge + MARKER, 1)
+            html = html.replace('and lets the site display its overall recorded visits.',
+                                'and refreshes the total live. Everyone can see the saved total without enabling analytics.')
+            page.write_text(html, encoding='utf-8')
+
+
 if __name__ == '__main__':
     if '--self-test' in sys.argv:
         self_test()
     else:
         install(Path('_site'), os.environ.get('GOATCOUNTER_SITE', ''))
+        public_visits(Path('_site'), os.environ.get('GOATCOUNTER_SITE', ''))
