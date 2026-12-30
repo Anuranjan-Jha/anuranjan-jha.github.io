@@ -19,6 +19,14 @@
     nav { display: flex; flex-wrap: wrap; gap: 12px 22px; }
     footer { border-top: 1px solid #dbe4e8; border-bottom: 0; }
     .notice-date { font-size: .85rem; color: #506275; }
+    .privacy-choice { border: 1px solid var(--acad-border,#dbe4e8); border-radius: 10px; padding: 18px; background: var(--acad-surface,#fff); }
+    .privacy-actions { display: flex; flex-wrap: wrap; gap: 10px; margin: 12px 0; }
+    .privacy-actions button { padding: 9px 15px; border: 1px solid var(--acad-border,#dbe4e8); border-radius: 7px; background: var(--acad-surface,#fff); color: var(--acad-text,#243447); font: inherit; font-size: .92rem; cursor: pointer; }
+    .privacy-actions button:focus-visible { outline: 2px solid var(--acad-accent,#087f86); outline-offset: 3px; }
+    .privacy-actions button[aria-pressed="true"] { border-color: var(--acad-accent,#087f86); font-weight: 600; }
+    .privacy-actions button:disabled { cursor: default; opacity: .65; }
+    #analytics-status { font-size: .9rem; margin-bottom: 0; }
+
     @media (max-width: 600px) { .notice-wrap { padding-left: 18px; padding-right: 18px; } h1 { font-size: 1.7rem; } }
   </style>
 </head>
@@ -28,16 +36,29 @@
     <h1>Privacy notice</h1>
     
     <p>This is a static personal academic website. It does not offer visitor accounts, contact forms, comments, advertising or a site-controlled database of visitor details. It does not directly request personal data to browse the site.</p>
+    <section id="preferences" aria-labelledby="privacy-preferences-title">
+      <h2 id="privacy-preferences-title">Privacy preferences</h2>
+      <div class="privacy-choice">
+        <p><strong>Optional analytics</strong></p>
+        <p>GoatCounter is off by default. Allowing analytics sends a visit count for the page path and lets the site display its overall recorded visits. Browsing, publications, downloads, simulations and notes work independently of this choice.</p>
+        <div class="privacy-actions">
+          <button id="analytics-decline" type="button" aria-pressed="true" disabled>Decline analytics</button>
+          <button id="analytics-allow" type="button" aria-pressed="false" disabled>Allow analytics</button>
+        </div>
+        <p id="analytics-status" role="status" aria-live="polite">Analytics is off unless enabled through these preferences.</p>
+      </div>
+      <p>Choices are saved on this browser and can be changed here at any time. Do Not Track and Global Privacy Control override an allow choice. Withdrawal stops future analytics requests but does not erase earlier aggregated counts.</p>
+    </section>
     <h2>Hosting and third-party requests</h2>
     <ul>
       <li><strong>GitHub Pages and GitHub-hosted images:</strong> the hosting provider logs visitor IP addresses for security and may process standard request information. The profile photograph is requested from GitHub's avatar service. See the <a href="https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages#data-collection">GitHub Pages data-collection notice</a> and <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">GitHub privacy statement</a>.</li>
-      <li><strong>GoatCounter:</strong> the visitor counter, when enabled, sends the page path to GoatCounter and displays an aggregate visit count. According to its privacy documentation, it does not set visitor tracking cookies and may temporarily process IP addresses and browser information to count repeat visits. The site counter respects Do Not Track and Global Privacy Control signals. See the <a href="https://www.goatcounter.com/help/privacy">GoatCounter privacy policy</a>.</li>
-      <li><strong>jsDelivr:</strong> the optional derivation guide may load KaTeX for mathematical rendering from the jsDelivr content delivery network. The provider receives standard network request information; see its <a href="https://www.jsdelivr.com/terms/privacy-policy">privacy policy</a>.</li>
+      <li><strong>GoatCounter:</strong> only with your permission, the counter sends the page path (not the full URL, query string, referrer or page title) and requests the aggregate visit total. These requests omit credentials and referrer information. GoatCounter documents temporary processing of IP addresses and browser information to count repeat visits; it does not set visitor tracking cookies. See the <a href="https://www.goatcounter.com/help/privacy">GoatCounter privacy policy</a>.</li>
+      <li><strong>Mathematical rendering:</strong> the optional derivation guide uses locally hosted KaTeX where a rendering fallback is needed; no separate math-rendering service receives visitor requests.</li>
     </ul>
-    <h2>Browser-local data</h2>
-    <p>Theme preferences, walkthrough settings, highlights and notes may be saved in local storage on the visitor's device. These notes are not uploaded by the site; they can be cleared using the browser's site-data settings or the guide's note controls. The visitor may export notes locally. Avoid entering confidential or personal information into the notes.</p>
+    <h2>Cookies and browser-local data</h2>
+    <p>The site does not set advertising or tracking cookies. Theme preferences, the analytics choice, walkthrough settings, highlights and notes may be saved in local storage on the visitor's device. Notes are not uploaded by the site; readers can export or delete individual notes or use Clear notes in the <a href="/research-explainers/ambc-detection-guide/#margin-notes">derivation guide</a> to delete all its saved annotations after confirmation. Browser site-data settings can remove other local preferences. Avoid entering confidential or personal information into notes.</p>
     <h2>External websites and correspondence</h2>
-    <p>Links to publishers, academic profiles and repositories take visitors to independent services with their own privacy practices. The website's publication and report metadata updates run separately from visitor browsing. If a visitor contacts the site owner by email, the sender's address and message are used to respond and handle the inquiry. To request deletion of correspondence held by the owner or raise a privacy question, email <a href="mailto:anuranjan055@gmail.com">anuranjan055@gmail.com</a>. Requests are subject to applicable legal and legitimate retention requirements; the owner cannot directly remove records held by independent service providers.</p>
+    <p>Links to publishers, academic profiles and repositories take visitors to independent services with their own privacy practices. The website sets a no-referrer policy on its HTML pages to reduce unnecessary disclosure of the originating page address. Other services, including direct PDF hosting, have their own policies. The website's publication and report metadata updates run separately from visitor browsing. If a visitor contacts the site owner by email, the sender's address and message are used to respond and handle the inquiry. To request deletion of correspondence held by the owner or raise a privacy question, email <a href="mailto:anuranjan055@gmail.com">anuranjan055@gmail.com</a>. Requests are subject to applicable legal and legitimate retention requirements; the owner cannot directly remove records held by independent service providers.</p>
 
     <p class="notice-date">Last reviewed: 30 December 2026.</p>
   </main>

@@ -15,3 +15,10 @@ Use this checklist for each new or revised PDF, figure, dataset, code example, s
 ## Maintenance
 
 Edit the root files `disclaimer.html` and `privacy.html` for public notices. The build copies them to the deployed site and the shared footer is applied to HTML pages after generation. The notices do not modify any PDF, publication data, CV or report gate. Review the notices after changes to hosting, analytics or the guide's client-side features.
+
+## Privacy maintenance
+
+- Retain opt-in-only analytics. Check GoatCounter Settings → Data collection → Individual pageviews remains disabled; use aggregate counts only. A source-code change cannot verify this account setting.
+- Review outgoing requests and third-party services after adding new features. Keep KaTeX fallback local (vendor license retained); check the privacy notice against deployed features.
+- Keep the analytics choice separate from theme and annotation storage. Test fresh browsers, consent withdrawal, and Do Not Track / Global Privacy Control. Never require analytics consent for academic content.
+- Preserve existing document and report links. The HTML no-referrer setting does not authenticate restricted PDFs and cannot change the hosting provider's logs.

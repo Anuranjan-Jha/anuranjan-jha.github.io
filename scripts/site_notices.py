@@ -25,6 +25,7 @@ def add_rights_footers(out):
     links = ('Code reuse follows each repository or file license. '
              '<a href="/disclaimer.html">Disclaimer &amp; licensing</a> · '
              '<a href="/privacy.html">Privacy</a> · '
+             '<a href="/privacy.html#preferences">Privacy preferences</a> · '
              '<a href="mailto:anuranjan055@gmail.com">Contact / takedown</a>')
     count = 0
     for page in sorted(out.rglob("*.html")):
