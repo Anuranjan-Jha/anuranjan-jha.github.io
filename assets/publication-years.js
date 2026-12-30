@@ -1,8 +1,9 @@
 /* Publication archive behavior, independent of the ORCID/Crossref feed.
-   Static year groups are produced by group_publications_by_year() in
-   scripts/build_site_extras.py. Keep the two default-opening rules aligned. */
+   Static layout is produced by group_publications_by_year() in
+   scripts/build_site_extras.py. Keep the cutoff and default-opening rules aligned. */
 (() => {
   "use strict";
+  const ARCHIVE_THRESHOLD = 20;
   const state = new WeakMap();
   const groups = list => Array.from(list.children).filter(
     node => node.matches("details.publication-year-group")
@@ -41,6 +42,13 @@
   }
 
   function group(list, cards) {
+    // Count the full verified catalogue, not the currently filtered matches.
+    // Up to and including 20 papers, retain the original flat list.
+    if (cards.length <= ARCHIVE_THRESHOLD) {
+      list.replaceChildren(...cards);
+      state.delete(list);
+      return;
+    }
     let settings = state.get(list);
     const firstRender = !settings;
     if (firstRender) {
@@ -70,9 +78,13 @@
   }
 
   function updateVisibility(list, filtered) {
+    const sections = groups(list);
+    if (!sections.length) {
+      state.delete(list);
+      return; // The existing per-card filters handle the flat list.
+    }
     if (!state.has(list)) state.set(list, { beforeFilter: null });
     const settings = state.get(list);
-    const sections = groups(list);
 
     // Preserve a reader's manually opened archives when filters are cleared.
     if (filtered && settings.beforeFilter === null) {

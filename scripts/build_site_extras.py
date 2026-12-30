@@ -494,8 +494,13 @@ def write_research_updates(items, build_time):
     print(f"Research updates: {len(items)} feed entries rendered; RSS link preserved.")
 
 
+PUBLICATION_ARCHIVE_THRESHOLD = 20
+
+
 def group_publications_by_year(cards, records, current_year=None):
-    """Keep the current and preceding IST calendar years open; archive older years.
+    """Render all papers until the verified catalogue exceeds 20 publications.
+
+    Above that limit, keep current and preceding IST calendar years open; archive older years.
 
     The card HTML is preserved, including existing titles, links and badges.
     The browser's matching rule lives in assets/publication-years.js.
@@ -520,8 +525,13 @@ def group_publications_by_year(cards, records, current_year=None):
         groups.setdefault(year, []).append((dates.get(doi, str(year)), card))
 
     sections = []
+    archived = len(seen) > PUBLICATION_ARCHIVE_THRESHOLD
     for year, entries in sorted(groups.items(), reverse=True):
         entries.sort(key=lambda entry: entry[0], reverse=True)
+        # Preserve the original card markup and date order in the flat layout.
+        if not archived:
+            sections.extend(card for _, card in entries)
+            continue
         count = len(entries)
         open_attr = " open" if current_year - 1 <= year <= current_year else ""
         label = f"{count} paper" + ("" if count == 1 else "s")
@@ -560,8 +570,8 @@ def static_publications(html, records):
                      + authors + '</p><p class="venue-full">' + h(r["venue"]) + '</p><div class="item-links">'
                      + anchor(doi_url(doi), "DOI ↗") + anchor(SITE + publication_path(doi), "Publication details ↗")
                      + '</div></div></article>')
-    # The source index contains hand-editable, ungrouped cards. Wrap them only
-    # in the deployed HTML, so every future verified publication is grouped.
+    # The source index contains hand-editable, ungrouped cards. Only wrap the
+    # deployed cards in year groups once the verified total exceeds the cutoff.
     original = html[start:end]
     card_pattern = r'<article class="publication"[^>]*>.*?</article>'
     curated = re.findall(card_pattern, original, re.S)
