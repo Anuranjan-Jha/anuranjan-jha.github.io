@@ -771,8 +771,9 @@ def write_publication_catalogue(entries_by_type, records):
         label = f"View all {title.lower()}"
         body += (
             f'<section aria-labelledby="catalogue-{kind}">'
-            f'<h2 id="catalogue-{kind}">Peer-reviewed {title.lower()}</h2>' 
-            '<p class="companion-actions">' + anchor(SITE + f"publications/{kind}/", label) + '</p>'
+            '<div class="catalogue-section-heading">'
+            f'<h2 id="catalogue-{kind}">Peer-reviewed {title.lower()}</h2>'
+            '<p class="companion-actions catalogue-category-link">' + anchor(SITE + f"publications/{kind}/", label) + '</p></div>'
             + catalogue_card_list(entries, records, archive_count=total) + '</section>'
         )
     if not total:
@@ -788,8 +789,9 @@ def write_publication_categories(entries_by_type, records, paths):
             continue
         path = f"publications/{kind}/"
         description = f"Verified {title.lower()} by Anuranjan Jha, IIT Mandi."
-        body = '<p class="companion-actions">' + anchor(SITE + "publications/", "All publications") + '</p>'
-        body += catalogue_card_list(entries, records)
+        return_link = ('<p class="companion-actions catalogue-return">'
+                       + anchor(SITE + "publications/", "All publications") + '</p>')
+        body = return_link + catalogue_card_list(entries, records) + return_link
         title = "Peer-reviewed " + title.lower()
         write_catalogue_page(path, title, description, body)
         file = OUT / path / "index.html"
