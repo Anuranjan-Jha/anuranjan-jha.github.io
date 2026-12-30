@@ -685,6 +685,51 @@ def report_robots(reports):
     return "\n".join(lines) + "\n"
 
 
+# Category landing pages use the same verified records as the homepage and counts.
+PUBLICATION_CATEGORIES = (
+    ("conference", "proceedings-article", "Conference papers"),
+    ("journal", "journal-article", "Journal papers"),
+)
+
+
+def render_publication_metrics(html, records):
+    """Keep static counts and hide categories that contain no verified papers."""
+    counts = {"total": len(records)}
+    counts.update({kind: sum(r["type"] == record_type for r in records)
+                   for kind, record_type, _ in PUBLICATION_CATEGORIES})
+    for kind, count in counts.items():
+        # Match the opening card tag by its metric ID, not by editable link text.
+        tag = "div" if kind == "total" else "a"
+        metric = f'<strong id="metric-{kind}">—</strong>'
+        pattern = r'<'+ tag + r'\b[^>]*>(?=' + re.escape(metric) + ')'
+        matches = re.findall(pattern, html)
+        if len(matches) != 1:
+            raise ValueError("Unexpected publication metric markup: " + kind)
+        opening = matches[0]
+        hidden = ' hidden' if kind != "total" and not count else ''
+        html = html.replace(opening + metric, opening[:-1] + hidden + '>' +
+                            metric.replace('—', str(count)), 1)
+    return html
+
+
+def write_publication_categories(entries_by_type, paths):
+    """Build category-only static lists, with no empty category in the sitemap."""
+    for kind, record_type, title in PUBLICATION_CATEGORIES:
+        entries = entries_by_type.get(record_type, [])
+        if not entries:
+            continue
+        path = f"publications/{kind}/"
+        description = f"Verified {title.lower()} by Anuranjan Jha, IIT Mandi."
+        body = '<p>' + anchor(SITE + "publications/", "All publications") + '</p>'
+        body += '<ul class="companion-list">' + ''.join(entries) + '</ul>'
+        write_page(path, title, description, body, extra_style=COMPANION_STYLE)
+        # Apply the same social metadata as the main catalogue.
+        file = OUT / path / "index.html"
+        page = file.read_text(encoding="utf-8")
+        file.write_text(page.replace("</head>", companion_social(path, title, description) + "</head>", 1), encoding="utf-8")
+        paths.append(path)
+
+
 # Publication companion enhancements. All sources here are existing verified public
 # records. This is deliberately downstream of the publication and report release
 # gates; it never creates publications, changes report PDFs or registers DOIs.
@@ -753,15 +798,8 @@ def enhance_companions(records, reports, html):
     repos = code["repositories"] if code.get("status") == "checked" else []
     if not repos:
         html = html.replace('class="research-extras" id="research-code"', 'class="research-extras" id="research-code" hidden', 1)
-    # Preserve the verified count values and their existing asynchronous update.
     # Empty categories return automatically when the next verified record arrives.
-    counts = {"total": len(records), "journal": sum(r["type"] == "journal-article" for r in records),
-              "conference": sum(r["type"] == "proceedings-article" for r in records)}
-    for kind, count in counts.items():
-        marker = '<div><strong id="metric-' + kind + '">—</strong>'
-        if marker in html:
-            html = html.replace(marker, '<div' + (' hidden' if kind != "total" and not count else '') +
-                                '><strong id="metric-' + kind + '">' + str(count) + '</strong>', 1)
+    html = render_publication_metrics(html, records)
     html = html.replace("</head>", "<style>" + COMPANION_STYLE + "</style></head>", 1)
 
     # Existing curated links are used as the authority for author-hosted paper
@@ -842,6 +880,7 @@ def discovery_pages(records, html):
     citations = bibliography(records)["citations"]
     paths = ["", "publications/", "technical-reports/"]
     pub_list, rep_list = [], []
+    pub_by_type = {record_type: [] for _, record_type, _ in PUBLICATION_CATEGORIES}
     for r in sorted(records, key=lambda r: (r["published_date"], r["doi"]), reverse=True):
         path = publication_path(r["doi"])
         paths.append(path)
@@ -853,8 +892,12 @@ def discovery_pages(records, html):
         meta = [("citation_title", r["title"]), *[("citation_author", a) for a in r["authors"]], ("citation_publication_date", date.replace("-", "/")), ("citation_doi", r["doi"]),
                 ("citation_journal_title" if r["type"] == "journal-article" else "citation_conference_title", r["venue"])]
         write_page(path, r["title"], desc, body, meta)
-        pub_list.append('<li' + recent_attrs("Publication", date) + '><span data-recent-target>' + anchor(SITE + path, r["title"]) + '</span><br><small>' + h(desc) + '</small></li>')
+        entry = '<li' + recent_attrs("Publication", date) + '><span data-recent-target>' + anchor(SITE + path, r["title"]) + '</span><br><small>' + h(desc) + '</small></li>'
+        pub_list.append(entry)
+        if r["type"] in pub_by_type:
+            pub_by_type[r["type"]].append(entry)
     write_page("publications/", "Publications", "Verified publications by Anuranjan Jha, IIT Mandi.", '<p>Automatically maintained from verified ORCID and Crossref records.</p><ul>' + ''.join(pub_list) + '</ul>')
+    write_publication_categories(pub_by_type, paths)
     for r in reports:
         paths.append(r["path"])
         desc = r["id"] + (" · " + r["authors"] if r["authors"] else "") + (" · Associated paper date: " + r["paper_date"] if r["paper_date"] else "") + (" · First archived: " + r["date"] if r["date"] else "")
