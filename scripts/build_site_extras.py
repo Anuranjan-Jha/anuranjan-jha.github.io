@@ -13,7 +13,7 @@ from urllib.request import Request, urlopen
 from xml.sax.saxutils import escape
 
 from build_academic_resources import records_from, bibtex, doi_url
-from academic_credentials import render_training
+from academic_credentials import render_training, render_undergraduate_distinction
 
 SITE = "https://anuranjan-jha.github.io/"
 OWNER = "Anuranjan-Jha"
@@ -1092,6 +1092,7 @@ def main():
     html = static_activity_years(html)
     news = json.loads(Path("research-news.json").read_text(encoding="utf-8"))
     html = render_training(html, news.get("training_credentials", []))
+    html = render_undergraduate_distinction(html)
     html = discovery_pages(records, html)
     index.write_text(html, encoding="utf-8")
     monitor_links(html, records, code["repositories"])

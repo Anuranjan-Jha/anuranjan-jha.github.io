@@ -232,7 +232,27 @@ def render_training(html, automatic):
         cards.append('<li><time datetime="' + escape(r["date"], quote=True) + '">' +
                      escape(date_label(r["date"])) + '</time><div><strong>' + escape(r["title"]) +
                      '</strong><p>' + details + '</p></div></li>')
-    body = '\n        <ul class="timeline">' + ''.join(cards) + '</ul>\n        '
+    body = '\n        <ol class="timeline">' + ''.join(cards) + '</ol>\n        '
     before, after = html.split(BEGIN, 1)
     _, tail = after.split(END, 1)
     return before + BEGIN + body + END + tail
+
+
+def render_undergraduate_distinction(html):
+    """Clarify the confirmed rank only on the deployed website, without altering CV inputs."""
+    data = json.loads(CURATED_FILE.read_text(encoding="utf-8"))
+    if data.get("identity") != "Anuranjan Jha" or data.get("orcid") != ORCID:
+        raise ValueError("Unexpected curated credentials identity")
+    distinction = data.get("undergraduate_distinction", {})
+    detail = clean_text(distinction.get("detail"))
+    summary = clean_text(distinction.get("education_summary"))
+    source = safe_url(distinction.get("source_url"))
+    if not detail or not summary or not source:
+        raise ValueError("Invalid undergraduate rank clarification")
+    education = '<p>Gold Medal · Academic distinction</p>'
+    award = '<h3>B.E. Gold Medal</h3><p>Electronics and Communication Engineering, Manipur Institute of Technology, Manipur University.</p>'
+    if html.count(education) != 1 or html.count(award) != 1:
+        raise ValueError("Unexpected degree distinction markup")
+    html = html.replace(education, '<p>' + escape(summary) + '</p>', 1)
+    return html.replace(award, award + '<p>' + escape(detail) + ' <a href="' +
+                        escape(source, quote=True) + '">Rank certificate listing</a></p>', 1)
