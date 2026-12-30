@@ -760,9 +760,8 @@ def catalogue_card_list(entries, records, archive_count=None):
 
 def write_publication_catalogue(entries_by_type, records):
     """Render the all-publications page in nonempty journal/conference sections."""
-    body = ('<p>Automatically maintained from verified ORCID and Crossref records. '
-            'Categories reflect publisher publication types; metadata alone does not '
-            'independently certify peer review.</p>')
+    # The verified publication feed remains the sole source of the catalogue.
+    body = ""
     total = sum(len(entries) for entries in entries_by_type.values())
     for kind, record_type, title in reversed(PUBLICATION_CATEGORIES):
         entries = entries_by_type.get(record_type, [])
@@ -978,7 +977,7 @@ def discovery_pages(records, html):
         body = '<p>' + h(r["authors"]) + '</p><p class="muted">' + h(desc) + '</p><p>Technical report / supplementary material. An archive identifier is not a publication DOI.</p><ul>' + ''.join('<li>' + anchor(pdf, "PDF: " + unquote(urlsplit(pdf).path.rsplit("/", 1)[-1])) + '</li>' for pdf in r["pdfs"]) + '</ul><p>' + anchor(ARCHIVE, "Original report archive") + '</p>'
         write_page(r["path"], r["title"], desc, body)
         rep_list.append('<li' + recent_attrs("Technical report", r["date"]) + '><span data-recent-target>' + anchor(SITE + r["path"], r["id"] + ": " + r["title"]) + '</span><br><small>' + h(desc) + '</small></li>')
-    write_page("technical-reports/", "Technical reports", "Public technical reports and supplementary material by Anuranjan Jha and collaborators.", '<p>Automatically synchronized with the ' + anchor(ARCHIVE, "original report archive") + '. Existing PDF addresses are unchanged.</p><ul>' + ''.join(rep_list) + '</ul>')
+    write_page("technical-reports/", "Technical reports", "Public technical reports and supplementary material by Anuranjan Jha and collaborators.", '<p>' + anchor(ARCHIVE, "Full report archive ↗") + '</p><ul>' + ''.join(rep_list) + '</ul>')
     news_path = OUT / "research-news.json"
     if not news_path.is_file():
         news_path = Path("research-news.json")

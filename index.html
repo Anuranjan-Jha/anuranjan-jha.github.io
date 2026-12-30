@@ -132,7 +132,7 @@
       <article class="research-card"><h3>Intelligent reflecting surfaces</h3><p>IRS-assisted ambient backscatter, phase-shift optimization, interference mitigation and receiver design for future wireless networks.</p></article>
     </div><div class="methods" aria-label="Research methods and tools"><span>Detection theory</span><span>Probability &amp; random processes</span><span>Linear algebra</span><span>Optimization</span><span>MATLAB</span><span>Monte Carlo simulation</span><span>LaTeX</span><span>Python</span></div>
     <div class="research-extras" id="research-highlights" hidden><h3>Selected research contributions</h3><div class="highlight-grid" id="highlight-list"></div></div>
-    <div class="research-extras" id="research-code"><div class="code-heading"><h3>Research code &amp; reproducibility</h3><a href="https://github.com/Anuranjan-Jha?tab=repositories">Public repositories ↗</a></div><p class="code-status" id="code-status" role="status">Checking opted-in public research-code repositories…</p><div class="code-list" id="code-list"></div></div>
+    <div class="research-extras" id="research-code"><div class="code-heading"><h3>Research code &amp; reproducibility</h3><a href="https://github.com/Anuranjan-Jha?tab=repositories">Public repositories ↗</a></div><p class="code-status" id="code-status" role="status">Checking public repositories…</p><div class="code-list" id="code-list"></div></div>
   </div></section>
   <section class="section" id="publications"><div class="wrap"><div class="section-head"><div><h2>Publications</h2><p>Published journal and conference papers, listed in reverse chronological order.</p></div><a href="https://scholar.google.com/citations?user=zMdhWm8AAAAJ&amp;hl=en">Google Scholar profile ↗</a></div>
     <div class="academic-resources" aria-label="Academic resources and publication statistics"><div><h3>Academic resources</h3><div class="resource-links"><a href="/resources/Anuranjan-Jha-CV.pdf" download>Download CV (PDF)</a><a href="/resources/publications.bib" download>Download BibTeX</a></div><div class="publication-metrics" aria-label="Verified publication counts"><a class="metric-link" href="/publications/" target="_blank" rel="noopener" title="Open all publications in a new tab"><strong id="metric-total">—</strong><span>Publications</span></a><a class="metric-link" href="/publications/journal/" target="_blank" rel="noopener" title="Open journal papers in a new tab"><strong id="metric-journal">—</strong><span>Journal papers</span></a><a class="metric-link" href="/publications/conference/" target="_blank" rel="noopener" title="Open conference papers in a new tab"><strong id="metric-conference">—</strong><span>Conference papers</span></a></div><p class="resource-note" id="resource-status">Counts exclude technical reports and unpublished manuscripts.</p></div><div><h3>Publications by year</h3><ul id="year-breakdown" class="year-breakdown"><li>Loading…</li></ul></div></div>
@@ -152,7 +152,7 @@
     </div><p class="report-note" role="status"><span class="live-dot" id="report-dot" aria-hidden="true"></span><span id="report-status">Showing the existing report catalogue. Checking for updates…</span></p>
   </div></section>
   <section class="section" id="experience"><div class="wrap"><div class="section-head"><div><h2>Education &amp; experience</h2><p>Academic background, teaching and professional service.</p></div></div>
-    <div class="details-grid"><div><h3 class="subheading">Education</h3><ul class="timeline"><li><time>Current</time><div><strong>Direct Ph.D., IIT Mandi</strong><p>School of Computing and Electrical Engineering · <a href="https://infocomm.iitmandi.ac.in/">InfoComm Lab</a></p><p>Wireless communications and signal processing</p></div></li><li><time>2016</time><div><strong>B.E., Electronics and Communication Engineering</strong><p>Manipur Institute of Technology, Manipur University</p><p>Gold Medal · Academic distinction</p></div></li></ul><div class="detail-panel" id="peer-review-service"><h3>Peer-review service</h3><ul class="plain-list"><li>IEEE Signal Processing Letters</li><li>IEEE Transactions on Green Communications and Networking</li><li>IEEE ANTS · SPCOM · NCC</li></ul><p class="source-status"><strong id="peer-review-total">4 verified peer reviews</strong> · <span id="peer-review-source">Web of Science, confirmed 27 Dec 2026.</span> <a href="https://www.webofscience.com/wos/author/record/QWD-9941-2026">View current verified total ↗</a></p><p class="source-status" id="peer-review-status" aria-live="polite">Public ORCID review credits are checked automatically; only the aggregate is displayed.</p></div>
+    <div class="details-grid"><div><h3 class="subheading">Education</h3><ul class="timeline"><li><time>Current</time><div><strong>Direct Ph.D., IIT Mandi</strong><p>School of Computing and Electrical Engineering · <a href="https://infocomm.iitmandi.ac.in/">InfoComm Lab</a></p><p>Wireless communications and signal processing</p></div></li><li><time>2016</time><div><strong>B.E., Electronics and Communication Engineering</strong><p>Manipur Institute of Technology, Manipur University</p><p>Gold Medal · Academic distinction</p></div></li></ul><div class="detail-panel" id="peer-review-service"><h3>Peer-review service</h3><ul class="plain-list"><li>IEEE Signal Processing Letters</li><li>IEEE Transactions on Green Communications and Networking</li><li>IEEE ANTS · SPCOM · NCC</li></ul><p class="source-status"><strong id="peer-review-total">4 verified peer reviews</strong> · <span id="peer-review-source">Web of Science, confirmed 27 Dec 2026.</span> <a href="https://www.webofscience.com/wos/author/record/QWD-9941-2026">View current verified total ↗</a></p><p class="source-status" id="peer-review-status" aria-live="polite">Only aggregate public review credits are displayed.</p></div>
     <div class="detail-panel" id="community-service">
       <h3>Community service</h3>
       <p><strong>Sanchar Mitra volunteer · Department of Telecommunications</strong></p>
@@ -266,7 +266,7 @@
       if(!['TR-002','TR-003'].every(id=>seenReports.has(id)))throw new Error('Public baseline reports missing');
       reportCards.sort((a,b)=>a.timestamp===null&&b.timestamp===null?0:(b.timestamp??-1)-(a.timestamp??-1)||Number(b.id.slice(3))-Number(a.id.slice(3))).forEach(r=>frag.append(r.card));
       if(!count)frag.append(el('p','source-status','No PDFs have been deposited in the report archive.'));
-      document.getElementById('report-list').replaceChildren(frag);activateReportBadges(reportBadgeEntries);document.getElementById('report-dot').classList.add('active');document.getElementById('report-status').textContent='Live catalogue · '+count+' report'+(count===1?'':'s')+' · Synchronized with the report archive.';
+      document.getElementById('report-list').replaceChildren(frag);activateReportBadges(reportBadgeEntries);document.getElementById('report-dot').classList.add('active');document.getElementById('report-status').textContent=count+' report'+(count===1?'':'s');
       document.querySelectorAll('[data-report-id]').forEach(a=>{const updated=reportLinks.get(a.dataset.reportId);if(updated)a.href=updated;else a.href=archiveUrl.href;});
     }catch(error){document.getElementById('report-status').textContent='Live catalogue could not be loaded. Showing the last verified entries; use the full report archive for the latest links.';}
   }
@@ -279,8 +279,8 @@
       const reviewStatus=document.getElementById('peer-review-status'),reviewData=feed.peer_reviews;
       if(reviewStatus&&reviewData&&Number.isSafeInteger(reviewData.count)&&reviewData.count>=0&&typeof reviewData.checked_at==='string'&&Number.isFinite(Date.parse(reviewData.checked_at))){
         const reviewChecked=new Date(reviewData.checked_at).toLocaleDateString('en-IN',{dateStyle:'medium',timeZone:'Asia/Kolkata'});
-        if(reviewData.count>=4){document.getElementById('peer-review-total').textContent=reviewData.count+' public ORCID peer-review credits';document.getElementById('peer-review-source').textContent='Organization-credited · auto-checked '+reviewChecked+'.';}
-        reviewStatus.textContent=reviewData.count>=4?'Only aggregate public ORCID credits are shown; see Web of Science for its live verified total.':reviewData.count>0?reviewData.count+' public, organization-credited ORCID peer-review record'+(reviewData.count===1?'':'s')+' · Auto-checked '+reviewChecked+'.':'No public organization-credited ORCID review records currently available · Auto-checked '+reviewChecked+'.';
+        if(reviewData.count>=4){document.getElementById('peer-review-total').textContent=reviewData.count+' public ORCID peer-review credits';document.getElementById('peer-review-source').textContent='Organization-credited · As of '+reviewChecked+'.';}
+        reviewStatus.textContent=reviewData.count>=4?'Only aggregate public review credits are displayed.':reviewData.count>0?reviewData.count+' public, organization-credited ORCID peer-review record'+(reviewData.count===1?'':'s')+' · As of '+reviewChecked+'.':'No public organization-credited ORCID review records available · As of '+reviewChecked+'.';
       }else if(reviewStatus)reviewStatus.textContent='Public ORCID review-credit count is currently unavailable. The linked Web of Science profile provides the current verified total.';
       const known=new Set(Array.from(list.querySelectorAll('[data-doi]')).map(n=>uid(n.dataset.doi)));
       for(const r of feed.records){
@@ -294,10 +294,10 @@
         if(venue)body.append(el('p','venue-full',venue));const links=el('div','item-links');links.append(link('DOI ↗',url));body.append(links);article.append(meta,body);list.append(article);
       }
       // syncPublicationTools() regroups new cards by year after the verified feed refresh.
-      const sources=Object.entries(feed.sources||{}).map(([name,state])=>name+': '+(state==='ok'?'checked':'unavailable')).join(' · ');
+      const unavailableSources=Object.entries(feed.sources||{}).filter(([,state])=>state!=='ok').map(([name])=>name+': unavailable').join(' · ');
       const checked=feed.checked_at?new Date(feed.checked_at).toLocaleDateString('en-IN',{dateStyle:'medium',timeZone:'Asia/Kolkata'}):'not yet checked';
-      status.replaceChildren(document.createTextNode('Automatic publication sync · '+sources+' · Last check: '+checked+' · '),link('ORCID record','https://orcid.org/0009-0007-7657-2389'),document.createTextNode(' · '),link('Crossref','https://api.crossref.org/works?filter=orcid:0009-0007-7657-2389'));
-    }catch(error){status.replaceChildren(document.createTextNode('Verified bibliography · Automatic feed temporarily unavailable · '),link('ORCID record','https://orcid.org/0009-0007-7657-2389'));}
+      status.replaceChildren(document.createTextNode('Last checked: '+checked+' · '+(unavailableSources?unavailableSources+' · ':'')),link('ORCID record','https://orcid.org/0009-0007-7657-2389'),document.createTextNode(' · '),link('Crossref','https://api.crossref.org/works?filter=orcid:0009-0007-7657-2389'));
+    }catch(error){status.replaceChildren(document.createTextNode('Publication feed temporarily unavailable · '),link('ORCID record','https://orcid.org/0009-0007-7657-2389'));}
   }
   async function refreshAcademicResources(){
     const status=document.getElementById('resource-status'),years=document.getElementById('year-breakdown');
@@ -312,7 +312,7 @@
       document.getElementById('metric-conference').parentElement.hidden = data.conference_papers === 0;
       const max=Math.max(1,...entries.map(x=>x[1]));years.replaceChildren();
       for(const [year,count] of entries){const item=el('li'),track=el('span','year-bar'),fill=el('i');fill.style.width=(100*count/max)+'%';track.setAttribute('aria-hidden','true');track.append(fill);item.append(el('span','',year),track,el('strong','',count));years.append(item);}
-      status.textContent='Verified ORCID and Crossref records · Excludes technical reports and unpublished manuscripts. Last source check: '+new Date(data.checked_at).toLocaleDateString('en-IN',{dateStyle:'medium',timeZone:'Asia/Kolkata'})+'.';
+      status.textContent='Counts exclude technical reports and unpublished manuscripts.';
     }catch(error){years.replaceChildren(el('li','','Statistics temporarily unavailable.'));status.textContent='Statistics temporarily unavailable. Previously verified publication entries remain below.';}
   }
   function setupNewsLoop(){
@@ -588,7 +588,7 @@
       const refreshBadges=()=>{const next=getRecentNewsBadges(rows);if(next.today!==badgeState.today){badgeState=next;render();syncAcademicNewsSections(rows,activeAwardRows,activeTalkRows);}};
       setInterval(refreshBadges,60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshBadges();});
       const checked=new Date(feed.checked_at);const date=Number.isNaN(checked.getTime())?'': ' · '+checked.toLocaleDateString('en-IN',{dateStyle:'medium',timeZone:'Asia/Kolkata'});
-      const results=Object.values(feed.sources||{});status.textContent=results.length===3&&results.every(s=>s==='checked')?'Public sources checked daily'+date+'.':'Some source checks unavailable'+date+'. Previous verified items retained.';
+      const results=Object.values(feed.sources||{});status.textContent=results.length===3&&results.every(s=>s==='checked')?'Last checked'+date+'.':'Some source checks unavailable'+date+'. Previous verified items retained.';
     }catch(error){status.textContent='News feed temporarily unavailable. Previously verified publications are shown.';}
   }
   let publicationCitations=new Map();
@@ -652,7 +652,7 @@
     try{const data=JSON.parse(await fetchWithTimeout('/resources/research-code.json',12000));if(data.owner!=='Anuranjan-Jha'||!Array.isArray(data.repositories))throw Error('Unexpected public code feed');
       if(data.status!=='checked'){status.textContent='Public repository check temporarily unavailable. No unverified repositories are listed.';return;}
       const frag=document.createDocumentFragment();let count=0;for(const r of data.repositories){if(typeof r.name!=='string'||!(/^[A-Za-z0-9_.-]{1,100}$/).test(r.name)||r.url!=='https://github.com/Anuranjan-Jha/'+r.name)continue;const card=el('article');card.append(link(r.name+' ↗',r.url));if(r.description)card.append(el('p','',normal(r.description)));if(r.language)card.append(el('p','',normal(r.language)));frag.append(card);count++;}
-      root.replaceChildren(frag);status.textContent=count?'Public repositories explicitly marked research-code on GitHub; synchronized automatically.':'Public research-code repositories will appear here when explicitly tagged research-code on GitHub.';
+      root.replaceChildren(frag);status.textContent=count?'':'No public research code is currently listed.';
     }catch(error){status.textContent='Public repository check temporarily unavailable. No unverified repositories are listed.';}
   }
   function setupTheme(){
