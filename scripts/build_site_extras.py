@@ -14,6 +14,7 @@ from xml.sax.saxutils import escape
 
 from build_academic_resources import records_from, bibtex, doi_url
 from academic_credentials import render_training, render_undergraduate_distinction
+from site_notices import publish_notices
 
 SITE = "https://anuranjan-jha.github.io/"
 OWNER = "Anuranjan-Jha"
@@ -1010,6 +1011,7 @@ def discovery_pages(records, html):
     if Path("scripts/eucnc-2025-explainer.html").is_file():
         urls.add(SITE + "research-explainers/eucnc-2025/")
     urls.update(pdf for report in reports for pdf in report["pdfs"])
+    urls.update(SITE + name for name in publish_notices(OUT))
     for url in sorted(urls):
         ET.SubElement(ET.SubElement(sitemap, "url"), "loc").text = url
     ET.ElementTree(sitemap).write(OUT / "sitemap.xml", encoding="utf-8", xml_declaration=True)

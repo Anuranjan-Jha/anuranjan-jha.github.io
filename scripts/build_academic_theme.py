@@ -326,3 +326,6 @@ if __name__ == '__main__':
         self_test()
     else:
         install(args.site)
+        # All generated pages, including optional explainers, now exist.
+        from site_notices import add_rights_footers
+        add_rights_footers(args.site)
