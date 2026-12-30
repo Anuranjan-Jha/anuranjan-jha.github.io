@@ -11,6 +11,7 @@ from pathlib import Path
 from urllib.parse import urlparse
 from urllib.request import Request, urlopen
 from build_academic_resources import records_from, doi_url
+from academic_credentials import sync_training
 
 IDENTITY = "Anuranjan Jha"
 ORCID = "0009-0007-7657-2389"
@@ -271,6 +272,8 @@ def main():
         if item:
             items[item["id"]] = item
     result = {"identity": IDENTITY, "orcid": ORCID, "checked_at": dt.datetime.now(dt.timezone.utc).isoformat(), "sources": status, "items": sorted(items.values(), key=lambda r:(r["date"], r["category"] == "Award", r["title"].casefold()), reverse=True)}
+    # Extend the existing daily public snapshot; publication and news rules remain unchanged.
+    result["training_credentials"] = sync_training(cache.get("training_credentials", []))
     OUT.write_text(json.dumps(result, ensure_ascii=False, indent=2)+"\n", encoding="utf-8")
     print(f"Research news: {len(items)} source-linked items; no unverified or private inputs.")
 
