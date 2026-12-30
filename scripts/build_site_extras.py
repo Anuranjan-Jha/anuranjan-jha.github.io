@@ -700,7 +700,7 @@ def render_publication_metrics(html, records):
                    for kind, record_type, _ in PUBLICATION_CATEGORIES})
     for kind, count in counts.items():
         # Match the opening card tag by its metric ID, not by editable link text.
-        tag = "div" if kind == "total" else "a"
+        tag = "a"  # All count cards link to their corresponding catalogue.
         metric = f'<strong id="metric-{kind}">—</strong>'
         pattern = r'<'+ tag + r'\b[^>]*>(?=' + re.escape(metric) + ')'
         matches = re.findall(pattern, html)
@@ -711,6 +711,36 @@ def render_publication_metrics(html, records):
         html = html.replace(opening + metric, opening[:-1] + hidden + '>' +
                             metric.replace('—', str(count)), 1)
     return html
+
+
+def write_publication_catalogue(entries_by_type):
+    """Render the all-publications page in nonempty journal/conference sections.
+
+    Publisher record type determines the section. Peer-review status is not
+    independently certified by ORCID or Crossref metadata.
+    """
+    body = ('<p>Automatically maintained from verified ORCID and Crossref records. '
+            'Categories reflect publisher publication types; metadata alone does not '
+            'independently certify peer review.</p>')
+    # Journal papers first, followed by conference papers. Each list retains
+    # the existing newest-first order and canonical detail links.
+    for kind, record_type, title in reversed(PUBLICATION_CATEGORIES):
+        entries = entries_by_type.get(record_type, [])
+        if not entries:
+            continue
+        count = len(entries)
+        label = f"View all {title.lower()} ({count})"
+        body += (
+            f'<section aria-labelledby="catalogue-{kind}">'
+            f'<h2 id="catalogue-{kind}">Peer-reviewed {title.lower()} '
+            f'<span class="muted">({count})</span></h2>'
+            '<p class="companion-actions">' + anchor(SITE + f"publications/{kind}/", label) + '</p>'
+            '<ul class="companion-list">' + ''.join(entries) + '</ul></section>'
+        )
+    if not any(entries_by_type.values()):
+        body += '<p>No verified publications are currently available.</p>'
+    write_page("publications/", "Publications", "Verified publications by Anuranjan Jha, IIT Mandi.",
+               body)
 
 
 def write_publication_categories(entries_by_type, paths):
@@ -880,7 +910,7 @@ def discovery_pages(records, html):
             page.unlink()
     citations = bibliography(records)["citations"]
     paths = ["", "publications/", "technical-reports/"]
-    pub_list, rep_list = [], []
+    rep_list = []
     pub_by_type = {record_type: [] for _, record_type, _ in PUBLICATION_CATEGORIES}
     for r in sorted(records, key=lambda r: (r["published_date"], r["doi"]), reverse=True):
         path = publication_path(r["doi"])
@@ -894,10 +924,9 @@ def discovery_pages(records, html):
                 ("citation_journal_title" if r["type"] == "journal-article" else "citation_conference_title", r["venue"])]
         write_page(path, r["title"], desc, body, meta)
         entry = '<li' + recent_attrs("Publication", date) + '><span data-recent-target>' + anchor(SITE + path, r["title"]) + '</span><br><small>' + h(desc) + '</small></li>'
-        pub_list.append(entry)
         if r["type"] in pub_by_type:
             pub_by_type[r["type"]].append(entry)
-    write_page("publications/", "Publications", "Verified publications by Anuranjan Jha, IIT Mandi.", '<p>Automatically maintained from verified ORCID and Crossref records.</p><ul>' + ''.join(pub_list) + '</ul>')
+    write_publication_catalogue(pub_by_type)
     write_publication_categories(pub_by_type, paths)
     for r in reports:
         paths.append(r["path"])
