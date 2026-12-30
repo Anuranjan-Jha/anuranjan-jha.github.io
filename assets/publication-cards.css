@@ -1,0 +1,29 @@
+/* Shared publication cards: homepage and publication catalogues. */
+.pub-list{display:grid;gap:0;border-top:1px solid var(--line)}
+.publication{display:grid;grid-template-columns:117px minmax(0,1fr);gap:23px;padding:22px 0;border-bottom:1px solid var(--line)}
+.publication .pub-year{font-family:var(--serif);font-size:1.65rem;line-height:1.1;color:var(--teal-dark);font-weight:600}
+.publication .venue{font-size:.79rem;font-weight:700;color:var(--muted);margin-top:7px;line-height:1.35}
+.publication h3{font-size:1.1rem;line-height:1.46;margin-bottom:5px}
+.publication h3 a{text-decoration:none;color:var(--nav)}
+.publication h3 a:hover{text-decoration:underline;color:var(--teal-dark)}
+.authors{font-size:.91rem;color:#52676f}
+.venue-full{font-size:.84rem;color:var(--muted);margin-top:4px}
+.item-links{display:flex;gap:10px 17px;flex-wrap:wrap;margin-top:10px;font-size:.84rem;font-weight:650}
+.item-links a{text-decoration:none}
+.item-links a:hover{text-decoration:underline}
+
+@media(max-width:660px){.publication{grid-template-columns:75px minmax(0,1fr);gap:13px;padding:19px 0}.publication h3{font-size:1rem}.publication .venue{font-size:.73rem}.publication .pub-year{font-size:1.4rem}}
+/* The generated catalogue has its own page shell; use the homepage's card spacing. */
+.publication-catalogue {--serif:Georgia,"Times New Roman",serif;min-width:0}
+.publication-catalogue .publication {min-width:0;overflow-wrap:anywhere}
+.publication-catalogue .publication h3 {margin:0 0 5px;font-weight:650}
+.publication-catalogue .publication .authors {margin:0;color:var(--muted)}
+.publication-catalogue .publication .venue-full {margin:4px 0 0}
+.publication-catalogue .publication .item-links {margin-top:10px}
+.publication-catalogue section+section {margin-top:2rem}
+.publication-catalogue h2 {margin:1.5rem 0 .5rem}
+.publication-catalogue .citation-copy {padding:0;border:0;background:transparent;color:var(--teal-dark);font:inherit;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+.publication-catalogue .citation-preview {margin:10px 0 0;font-size:.79rem;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere}
+.publication-catalogue .citation-status {font-size:.76rem;color:var(--muted)}
+.publication-catalogue [hidden] {display:none!important}
+@media print {.publication-catalogue .publication{break-inside:avoid}}

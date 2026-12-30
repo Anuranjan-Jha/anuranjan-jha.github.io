@@ -498,7 +498,7 @@ def write_research_updates(items, build_time):
 PUBLICATION_ARCHIVE_THRESHOLD = 20
 
 
-def group_publications_by_year(cards, records, current_year=None):
+def group_publications_by_year(cards, records, current_year=None, archive_count=None):
     """Render all papers until the verified catalogue exceeds 20 publications.
 
     Above that limit, keep current and preceding IST calendar years open; archive older years.
@@ -526,7 +526,9 @@ def group_publications_by_year(cards, records, current_year=None):
         groups.setdefault(year, []).append((dates.get(doi, str(year)), card))
 
     sections = []
-    archived = len(seen) > PUBLICATION_ARCHIVE_THRESHOLD
+    # The all-publications page has two sections but uses the combined count.
+    # Category-only pages and the homepage use the count of their own cards.
+    archived = (len(seen) if archive_count is None else archive_count) > PUBLICATION_ARCHIVE_THRESHOLD
     for year, entries in sorted(groups.items(), reverse=True):
         entries.sort(key=lambda entry: entry[0], reverse=True)
         # Preserve the original card markup and date order in the flat layout.
@@ -713,48 +715,83 @@ def render_publication_metrics(html, records):
     return html
 
 
-def write_publication_catalogue(entries_by_type):
-    """Render the all-publications page in nonempty journal/conference sections.
+def publication_catalogue_card(card, record, reports):
+    """Reuse homepage content, ensuring the catalogue links to its canonical paper page."""
+    doi = record["doi"].casefold()
+    detail_url = SITE + publication_path(doi)
+    # A technical report may be unlisted while its paper is under review.
+    # Only links released through the public report catalogue can be copied.
+    public_pdfs = {pdf for report in reports for pdf in report["pdfs"]}
+    def released_link(match):
+        link = match.group(0)
+        href = re.search(r'\bhref="([^"]+)"', link)
+        url = urljoin(SITE, href.group(1)) if href else ""
+        if "/reports/tr-" in url and url not in public_pdfs:
+            return ""
+        return link
+    card = re.sub(r'<a\b[^>]*>.*?</a>', released_link, card, flags=re.S)
+    card = re.sub(r'(<h3>\s*<a href=")[^"]+(")', lambda m: m[1] + h(detail_url, quote=True) + m[2], card, count=1)
+    # The publisher link remains present in the action row.
+    if '<h3><a href="' + detail_url + '"' not in card:
+        raise ValueError("Publication card title link could not be matched: " + doi)
+    card = card.replace('<h3>', '<h3 data-recent-target>', 1)
+    tag, sep, body = card.partition(">")
+    return tag + recent_attrs("Publication", record["published_date"]) + sep + body
 
-    Publisher record type determines the section. Peer-review status is not
-    independently certified by ORCID or Crossref metadata.
-    """
+
+def write_catalogue_page(path, title, description, body):
+    """Use the same publication cards/year disclosure CSS as the homepage."""
+    write_page(path, title, description, '<div class="publication-catalogue">' + body + '</div>',
+               extra_style=COMPANION_STYLE)
+    file = OUT / path / "index.html"
+    page = file.read_text(encoding="utf-8")
+    styles = ('<link rel="stylesheet" href="/assets/publication-cards.css">'
+              '<link rel="stylesheet" href="/assets/publication-years.css">')
+    page = page.replace("</head>", styles + "</head>", 1)
+    page = page.replace("</main>", '<script src="/assets/publication-catalogue.js" defer></script></main>', 1)
+    file.write_text(page, encoding="utf-8")
+
+
+def catalogue_card_list(entries, records, archive_count=None):
+    """Static cards and native year disclosures; no JavaScript required to read."""
+    return ('<div class="pub-list catalogue-publication-list">'
+            + group_publications_by_year(entries, records, archive_count=archive_count) + '</div>')
+
+
+def write_publication_catalogue(entries_by_type, records):
+    """Render the all-publications page in nonempty journal/conference sections."""
     body = ('<p>Automatically maintained from verified ORCID and Crossref records. '
             'Categories reflect publisher publication types; metadata alone does not '
             'independently certify peer review.</p>')
-    # Journal papers first, followed by conference papers. Each list retains
-    # the existing newest-first order and canonical detail links.
+    total = sum(len(entries) for entries in entries_by_type.values())
     for kind, record_type, title in reversed(PUBLICATION_CATEGORIES):
         entries = entries_by_type.get(record_type, [])
         if not entries:
             continue
-        count = len(entries)
-        label = f"View all {title.lower()} ({count})"
+        label = f"View all {title.lower()}"
         body += (
             f'<section aria-labelledby="catalogue-{kind}">'
-            f'<h2 id="catalogue-{kind}">Peer-reviewed {title.lower()} '
-            f'<span class="muted">({count})</span></h2>'
+            f'<h2 id="catalogue-{kind}">Peer-reviewed {title.lower()}</h2>' 
             '<p class="companion-actions">' + anchor(SITE + f"publications/{kind}/", label) + '</p>'
-            '<ul class="companion-list">' + ''.join(entries) + '</ul></section>'
+            + catalogue_card_list(entries, records, archive_count=total) + '</section>'
         )
-    if not any(entries_by_type.values()):
+    if not total:
         body += '<p>No verified publications are currently available.</p>'
-    write_page("publications/", "Publications", "Verified publications by Anuranjan Jha, IIT Mandi.",
-               body)
+    write_catalogue_page("publications/", "Publications", "Verified publications by Anuranjan Jha, IIT Mandi.", body)
 
 
-def write_publication_categories(entries_by_type, paths):
-    """Build category-only static lists, with no empty category in the sitemap."""
+def write_publication_categories(entries_by_type, records, paths):
+    """Build category-only pages; archive only when that category exceeds 20."""
     for kind, record_type, title in PUBLICATION_CATEGORIES:
         entries = entries_by_type.get(record_type, [])
         if not entries:
             continue
         path = f"publications/{kind}/"
         description = f"Verified {title.lower()} by Anuranjan Jha, IIT Mandi."
-        body = '<p>' + anchor(SITE + "publications/", "All publications") + '</p>'
-        body += '<ul class="companion-list">' + ''.join(entries) + '</ul>'
-        write_page(path, title, description, body, extra_style=COMPANION_STYLE)
-        # Apply the same social metadata as the main catalogue.
+        body = '<p class="companion-actions">' + anchor(SITE + "publications/", "All publications") + '</p>'
+        body += catalogue_card_list(entries, records)
+        title = "Peer-reviewed " + title.lower()
+        write_catalogue_page(path, title, description, body)
         file = OUT / path / "index.html"
         page = file.read_text(encoding="utf-8")
         file.write_text(page.replace("</head>", companion_social(path, title, description) + "</head>", 1), encoding="utf-8")
@@ -893,8 +930,11 @@ def enhance_companions(records, reports, html):
     for path, title, desc in (("publications/", "Publications", "Verified publications by Anuranjan Jha, IIT Mandi."),
                                ("technical-reports/", "Technical reports", "Public technical reports by Anuranjan Jha and collaborators.")):
         file = OUT / path / "index.html"
-        page = file.read_text(encoding="utf-8").replace("<ul><li", '<ul class="companion-list"><li', 1)
-        page = page.replace("</head>", companion_social(path, title, desc) + "<style>" + COMPANION_STYLE + "</style></head>", 1)
+        page = file.read_text(encoding="utf-8")
+        if path == "technical-reports/":
+            page = page.replace("<ul><li", '<ul class="companion-list"><li', 1)
+        style = "<style>" + COMPANION_STYLE + "</style>" if path == "technical-reports/" else ""
+        page = page.replace("</head>", companion_social(path, title, desc) + style + "</head>", 1)
         file.write_text(page, encoding="utf-8")
     return html
 
@@ -912,6 +952,9 @@ def discovery_pages(records, html):
     paths = ["", "publications/", "technical-reports/"]
     rep_list = []
     pub_by_type = {record_type: [] for _, record_type, _ in PUBLICATION_CATEGORIES}
+    homepage_cards = {m.group(1).casefold(): m.group(0) for m in re.finditer(
+        r'<article class="publication"[^>]*\bdata-doi="([^"]+)"[^>]*>.*?</article>', html, re.S)}
+
     for r in sorted(records, key=lambda r: (r["published_date"], r["doi"]), reverse=True):
         path = publication_path(r["doi"])
         paths.append(path)
@@ -923,11 +966,10 @@ def discovery_pages(records, html):
         meta = [("citation_title", r["title"]), *[("citation_author", a) for a in r["authors"]], ("citation_publication_date", date.replace("-", "/")), ("citation_doi", r["doi"]),
                 ("citation_journal_title" if r["type"] == "journal-article" else "citation_conference_title", r["venue"])]
         write_page(path, r["title"], desc, body, meta)
-        entry = '<li' + recent_attrs("Publication", date) + '><span data-recent-target>' + anchor(SITE + path, r["title"]) + '</span><br><small>' + h(desc) + '</small></li>'
         if r["type"] in pub_by_type:
-            pub_by_type[r["type"]].append(entry)
-    write_publication_catalogue(pub_by_type)
-    write_publication_categories(pub_by_type, paths)
+            pub_by_type[r["type"]].append(publication_catalogue_card(homepage_cards[r["doi"].casefold()], r, reports))
+    write_publication_catalogue(pub_by_type, records)
+    write_publication_categories(pub_by_type, records, paths)
     for r in reports:
         paths.append(r["path"])
         desc = r["id"] + (" · " + r["authors"] if r["authors"] else "") + (" · Associated paper date: " + r["paper_date"] if r["paper_date"] else "") + (" · First archived: " + r["date"] if r["date"] else "")
