@@ -89,8 +89,8 @@ def public_visits(out: Path, code: str) -> None:
     """Publish only aggregate data. Readers need no analytics connection."""
     from urllib.request import urlopen
 
-    # Last verified live total before enabling public display.
-    total = 172
+    # Verified lower bound if both the saved and live totals are unavailable.
+    total = 184
     sources = ['https://anuranjan-jha.github.io/resources/site-visits.json']
     code = code.strip().lower()
     if re.fullmatch(r'[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?', code):
