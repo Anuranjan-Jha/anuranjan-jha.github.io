@@ -4,7 +4,7 @@ on:
   push:
     branches: [main]
   schedule:
-    - cron: '17 2 * * *' # Daily at 07:47 IST (subject to GitHub scheduling)
+    - cron: '17 2,6,10,14,18,22 * * *' # Refresh public visits every four hours, starting at 07:47 IST
   workflow_dispatch:
 
 concurrency:
